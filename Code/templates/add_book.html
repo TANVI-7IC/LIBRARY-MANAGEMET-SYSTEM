@@ -1,0 +1,132 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Add Book | Smart Library</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        body {
+            background: #f4f6fa;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: 40px auto;
+            padding: 30px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            color: #263b60;
+        }
+
+        label {
+            display: block;
+            margin-top: 17px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-top: 7px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 25px;
+            padding: 14px;
+            background: #263b60;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background: #172944;
+        }
+
+        .back {
+            display: inline-block;
+            margin-top: 20px;
+            color: #263b60;
+            text-decoration: none;
+        }
+
+        .message {
+            padding: 12px;
+            background: #fce4e4;
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Add New Book</h1>
+
+    <p>Enter the book details below.</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST">
+
+        <label>Book ID *</label>
+        <input type="text" name="book_id" required maxlength="30">
+
+        <label>Book Title *</label>
+        <input type="text" name="title" required maxlength="100">
+
+        <label>Author *</label>
+        <input type="text" name="author" required maxlength="100">
+
+        <label>Category</label>
+        <input type="text" name="category" maxlength="100">
+
+        <label>ISBN</label>
+        <input type="text" name="isbn" maxlength="30">
+
+        <label>Publisher</label>
+        <input type="text" name="publisher" maxlength="100">
+
+        <label>Total Copies *</label>
+        <input type="number" name="total_copies"
+               min="1" value="1" required>
+
+        <label>Shelf Location</label>
+        <input type="text" name="shelf_location" maxlength="100">
+
+        <button type="submit">Add Book</button>
+
+    </form>
+
+    <a href="{{ url_for('dashboard') }}" class="back">
+        ← Back to Dashboard
+    </a>
+
+</div>
+
+</body>
+</html>

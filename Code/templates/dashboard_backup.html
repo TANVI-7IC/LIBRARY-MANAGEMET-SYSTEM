@@ -1,0 +1,322 @@
+﻿
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{{ role }} Dashboard | Smart Library</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        body {
+            margin: 0;
+            background: #f4f6fa;
+            font-family: Arial, sans-serif;
+        }
+
+        .dashboard-container {
+            max-width: 1100px;
+            margin: 40px auto;
+            padding: 25px;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+
+        .welcome-text { color: #555; }
+
+        .dashboard-section { margin-bottom: 35px; }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 20px;
+        }
+
+        .dashboard-card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+        }
+
+        .dashboard-card h3 {
+            margin-top: 0;
+            color: #444;
+        }
+
+        .dashboard-card p {
+            font-size: 26px;
+            font-weight: bold;
+            color: #263b60;
+        }
+
+        .dashboard-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 15px;
+        }
+
+        .dashboard-actions a {
+            display: block;
+            padding: 17px;
+            background: #263b60;
+            color: white;
+            text-align: center;
+            text-decoration: none;
+            border-radius: 8px;
+            transition: 0.2s;
+        }
+
+        .dashboard-actions a:hover { background: #172944; }
+
+        .logout-button {
+            background: #c0392b;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 7px;
+            text-decoration: none;
+        }
+
+        .logout-button:hover { background: #922b21; }
+    </style>
+</head>
+
+<body>
+
+<div class="dashboard-container">
+
+    <header class="dashboard-header">
+
+        <div>
+            <h1>Smart Library Management System</h1>
+            <h2>{{ role }} Dashboard</h2>
+            <p class="welcome-text">Welcome, {{ username }}!</p>
+        </div>
+
+        <a href="{{ url_for('logout') }}" class="logout-button">
+            Logout
+        </a>
+
+    </header>
+
+
+    {% if role == "Admin" %}
+
+    <section class="dashboard-section">
+
+        <h2>Administrator Overview</h2>
+
+        <div class="dashboard-grid">
+
+            <div class="dashboard-card">
+                <h3>Total Book Titles</h3>
+                <p>{{ statistics.get('total_books', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <h3>Total Copies</h3>
+                <p>{{ statistics.get('total_copies', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <h3>Available Copies</h3>
+                <p>{{ statistics.get('available_copies', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <h3>Total Members</h3>
+                <p>{{ statistics.get('total_members', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <h3>Issued Books</h3>
+                <p>{{ statistics.get('currently_issued', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <h3>Overdue Books</h3>
+                <p>{{ statistics.get('overdue_books', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <h3>Total Fines</h3>
+                <p>â‚¹{{ statistics.get('total_fines', 0) }}</p>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="dashboard-section">
+
+        <h2>Administration</h2>
+
+        <div class="dashboard-actions">
+
+            <a href="{{ url_for('books') }}">View Books</a>
+            <a href="{{ url_for('add_book') }}">Add Books</a>
+            <a href="{{ url_for('issue_book') }}">Issue Books</a>
+            <a href="{{ url_for('manage_members') }}">Manage Members</a>
+            <a href="{{ url_for('management', page='staff_accounts') }}">Manage Staff & Librarian Accounts</a>
+            <a href="{{ url_for('view_transactions') }}">View Transactions</a>
+            <a href="{{ url_for('management', page='reports') }}">View Reports</a>
+            <a href="{{ url_for('management', page='analytics') }}">Library Analytics</a>
+            <a href="{{ url_for('system_settings') }}">System Settings</a>
+
+        </div>
+
+    </section>
+
+
+    {% elif role == "Librarian" %}
+
+    <section class="dashboard-section">
+
+        <h2>Librarian Overview</h2>
+
+        <div class="dashboard-grid">
+
+            <div class="dashboard-card">
+                <h3>Total Books</h3>
+                <p>{{ statistics.get('total_books', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <h3>Available Copies</h3>
+                <p>{{ statistics.get('available_copies', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <h3>Issued Books</h3>
+                <p>{{ statistics.get('currently_issued', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <h3>Overdue Books</h3>
+                <p>{{ statistics.get('overdue_books', 0) }}</p>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="dashboard-section">
+
+        <h2>Library Operations</h2>
+
+        <div class="dashboard-actions">
+
+            <a href="{{ url_for('books') }}">View Books</a>
+            <a href="{{ url_for('books') }}">Search Books</a>
+            <a href="{{ url_for('add_book') }}">Add Books</a>
+            <a href="{{ url_for('issue_book') }}">Issue Books</a>
+            <a href="{{ url_for('return_book') }}">Return Books</a>
+            <a href="{{ url_for('management', page='reservations') }}">Manage Reservations</a>
+            <a href="{{ url_for('manage_members') }}">Manage Members</a>
+            <a href="{{ url_for('management', page='fines') }}">Fine Management</a>
+            <a href="#">View Transactions</a>
+
+        </div>
+
+    </section>
+
+
+    {% elif role == "Staff" %}
+
+    <section class="dashboard-section">
+
+        <h2>Staff Overview</h2>
+
+        <div class="dashboard-grid">
+
+            <div class="dashboard-card">
+                <h3>Total Books</h3>
+                <p>{{ statistics.get('total_books', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <h3>Available Copies</h3>
+                <p>{{ statistics.get('available_copies', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <h3>Currently Issued</h3>
+                <p>{{ statistics.get('currently_issued', 0) }}</p>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="dashboard-section">
+
+        <h2>Staff Operations</h2>
+
+        <div class="dashboard-actions">
+
+            <a href="{{ url_for('books') }}">Search Books</a>
+            <a href="{{ url_for('books') }}">View Books</a>
+            <a href="{{ url_for('issue_book') }}">Issue Books</a>
+            <a href="{{ url_for('manage_members') }}">View Members</a>
+            <a href="{{ url_for('management', page='reservations') }}">View Reservations</a>
+
+        </div>
+
+    </section>
+
+
+    {% elif role == "Member" %}
+
+    <section class="dashboard-section">
+
+        <h2>Member Portal</h2>
+
+        <div class="dashboard-grid">
+
+            <div class="dashboard-card">
+                <h3>Available Books</h3>
+                <p>{{ statistics.get('available_copies', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <h3>Currently Issued</h3>
+                <p>{{ statistics.get('currently_issued', 0) }}</p>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="dashboard-section">
+
+        <h2>My Library</h2>
+
+        <div class="dashboard-actions">
+
+            <a href="{{ url_for('books') }}">Search Books</a>
+            <a href="#">My Issued Books</a>
+            <a href="#">My Reservations</a>
+            <a href="#">My Fine Details</a>
+            <a href="#">My Profile</a>
+
+        </div>
+
+    </section>
+
+    {% endif %}
+
+</div>
+
+</body>
+</html>
+

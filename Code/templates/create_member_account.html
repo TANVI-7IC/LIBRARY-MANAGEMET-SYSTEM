@@ -1,0 +1,59 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Create Member Account - Smart Library{% endblock %}
+
+{% block heading %}Create Member Login Account{% endblock %}
+
+{% block content %}
+
+<div class="management-section">
+
+    <h2>Member Account Registration</h2>
+
+    <p>
+        Create login credentials for an existing active library member.
+    </p>
+
+    <form method="POST"
+          action="{{ url_for('create_member_account') }}"
+          class="management-form">
+
+        <label for="member_id">Member ID</label>
+
+        <input type="text"
+               id="member_id"
+               name="member_id"
+               placeholder="Enter existing Member ID"
+               required>
+
+        <label for="password">Password</label>
+
+        <input type="password"
+               id="password"
+               name="password"
+               placeholder="Minimum 8 characters"
+               minlength="8"
+               required>
+
+        <label for="confirm_password">Confirm Password</label>
+
+        <input type="password"
+               id="confirm_password"
+               name="confirm_password"
+               placeholder="Confirm your password"
+               minlength="8"
+               required>
+
+        <button type="submit" class="action-button">
+            Create Member Account
+        </button>
+
+    </form>
+
+    <p>
+        <a href="{{ url_for('dashboard') }}">Back to Dashboard</a>
+    </p>
+
+</div>
+
+{% endblock %}

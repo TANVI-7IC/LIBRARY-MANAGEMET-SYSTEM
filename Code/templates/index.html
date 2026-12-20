@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ library_settings.get('library_name', 'Smart Library') }} | Your Digital Library</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body class="home-page">
+
+    <nav class="home-nav">
+        <a href="{{ url_for('home') }}" class="home-brand">
+            <span class="library-logo">
+                <svg viewBox="0 0 48 48" aria-hidden="true">
+                    <path d="M7 10 Q16 7 24 14 Q32 7 41 10 V37 Q32 34 24 41 Q16 34 7 37 Z"
+                          fill="none" stroke="currentColor" stroke-width="3"
+                          stroke-linejoin="round"/>
+                    <path d="M24 14 V40 M12 17 Q18 16 21 20 M27 20 Q33 16 37 17"
+                          fill="none" stroke="currentColor" stroke-width="2"
+                          stroke-linecap="round"/>
+                </svg>
+            </span>
+            <span>{{ library_settings.get('library_name', 'Smart Library') }}</span>
+        </a>
+
+        <div class="nav-links">
+            <a href="#features">Features</a>
+            <a href="#about">About</a>
+            <a href="{{ url_for('login') }}" class="nav-login">Sign In</a>
+        </div>
+    </nav>
+
+    <main class="home-main">
+
+        <section class="hero-section">
+
+            <div class="hero-content">
+                <div class="hero-tag">
+                    <span class="tag-dot"></span>
+                    YOUR GATEWAY TO KNOWLEDGE
+                </div>
+
+                <h1>Every book opens <span>a new world.</span></h1>
+
+                <p class="hero-description">
+                    Discover knowledge, explore new ideas and make your
+                    reading journey smarter. Your entire library experience,
+                    beautifully organised in one place.
+                </p>
+
+                <div class="hero-actions">
+                    <a href="{{ url_for('login') }}" class="hero-primary">
+                        Explore Your Library <span class="css-arrow"></span>
+                    </a>
+                    <a href="#features" class="hero-secondary">
+                        Discover More <span class="down-arrow"></span>
+                    </a>
+                </div>
+
+                <div class="hero-note">
+                    <span class="note-star">&#9733;</span>
+                    A smarter way to read, borrow and discover.
+                </div>
+            </div>
+
+            <div class="hero-art">
+                <div class="art-glow"></div>
+                <div class="floating-note note-one">Knowledge lives here</div>
+                <div class="floating-note note-two">READ &bull; LEARN &bull; GROW</div>
+
+                <div class="book-display">
+                    <div class="book book-one">
+                        <span>01</span>
+                        <strong>THE ART<br>OF THINKING</strong>
+                        <small>EXPLORE IDEAS</small>
+                    </div>
+                    <div class="book book-two">
+                        <span>02</span>
+                        <strong>BEYOND<br>THE STARS</strong>
+                        <small>DISCOVER MORE</small>
+                    </div>
+                    <div class="book book-three">
+                        <span>03</span>
+                        <strong>THE WORLD<br>OF KNOWLEDGE</strong>
+                        <small>LEARN EVERY DAY</small>
+                    </div>
+                </div>
+
+                <div class="art-caption">
+                    <span class="caption-line"></span>
+                    YOUR NEXT CHAPTER STARTS HERE
+                </div>
+            </div>
+        </section>
+
+        <section class="features-section combined-section" id="features">
+            <div class="section-heading">
+                <span class="section-eyebrow">ONE SMART LIBRARY</span>
+                <h2>Everything your library needs.</h2>
+                <p>Explore the features, discover the experience and see how every role connects.</p>
+            </div>
+
+            <div class="combined-subheading">
+                <span>WHAT YOU CAN DO</span>
+            </div>
+
+            <div class="feature-grid">
+
+                <button type="button" class="feature-card"
+                        data-title="Explore Books"
+                        data-description="Browse the library collection, search for books by title or other details, and discover what is available. This feature helps members find their next read and helps staff keep the collection organised.">
+                    <span class="feature-icon icon-blue">
+                        <svg viewBox="0 0 48 48" aria-hidden="true">
+                            <path d="M7 11 Q16 8 24 15 Q32 8 41 11 V37 Q32 34 24 41 Q16 34 7 37 Z"
+                                  fill="none" stroke="currentColor" stroke-width="2.8"
+                                  stroke-linejoin="round"/>
+                            <path d="M24 15 V40" fill="none" stroke="currentColor"
+                                  stroke-width="2.5"/>
+                        </svg>
+                    </span>
+                    <span class="feature-card-title">Explore Books</span>
+                    <span class="feature-card-description">Discover books, search the collection and find your next favourite read.</span>
+                    <span class="card-learn">Discover more <span class="css-arrow"></span></span>
+                </button>
+
+                <button type="button" class="feature-card"
+                        data-title="Easy Borrowing"
+                        data-description="The borrowing system records which books are issued, who has borrowed them and when they are due. It helps library staff manage transactions and helps members keep track of their borrowed books.">
+                    <span class="feature-icon icon-teal">
+                        <svg viewBox="0 0 48 48" aria-hidden="true">
+                            <circle cx="24" cy="24" r="17" fill="none"
+                                    stroke="currentColor" stroke-width="2.8"/>
+                            <path d="M24 14 V25 L32 30" fill="none"
+                                  stroke="currentColor" stroke-width="2.8"
+                                  stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </span>
+                    <span class="feature-card-title">Easy Borrowing</span>
+                    <span class="feature-card-description">Keep track of issued books, due dates and borrowing activity.</span>
+                    <span class="card-learn">Discover more <span class="css-arrow"></span></span>
+                </button>
+
+                <button type="button" class="feature-card"
+                        data-title="Smart Reservations"
+                        data-description="If a book is currently unavailable, a member can reserve it. The reservation system manages the waiting list and marks the book as ready when it becomes available. This makes book access fairer and more organised.">
+                    <span class="feature-icon icon-purple">
+                        <svg viewBox="0 0 48 48" aria-hidden="true">
+                            <path d="M12 8 H36 V41 L24 33 L12 41 Z"
+                                  fill="none" stroke="currentColor"
+                                  stroke-width="2.8" stroke-linejoin="round"/>
+                            <path d="M18 17 H30 M18 23 H30"
+                                  stroke="currentColor" stroke-width="2.5"
+                                  stroke-linecap="round"/>
+                        </svg>
+                    </span>
+                    <span class="feature-card-title">Smart Reservations</span>
+                    <span class="feature-card-description">Reserve books and stay updated when requested books are ready.</span>
+                    <span class="card-learn">Discover more <span class="css-arrow"></span></span>
+                </button>
+
+                <button type="button" class="feature-card"
+                        data-title="Organised Library"
+                        data-description="Library staff can manage members, book records, returns, overdue books and reports from one system. Role-based access separates administrative tasks from everyday staff and member activities.">
+                    <span class="feature-icon icon-orange">
+                        <svg viewBox="0 0 48 48" aria-hidden="true">
+                            <rect x="8" y="9" width="32" height="30" rx="3"
+                                  fill="none" stroke="currentColor" stroke-width="2.8"/>
+                            <path d="M8 19 H40 M19 19 V39 M19 27 H33 M19 33 H30"
+                                  fill="none" stroke="currentColor"
+                                  stroke-width="2.5" stroke-linecap="round"/>
+                        </svg>
+                    </span>
+                    <span class="feature-card-title">Organised Library</span>
+                    <span class="feature-card-description">A smarter digital experience for members and library staff.</span>
+                    <span class="card-learn">Discover more <span class="css-arrow"></span></span>
+                </button>
+
+            </div>
+            <div class="combined-subheading roles-subheading" id="roles">
+                <span>WHO IT'S DESIGNED FOR</span>
+                <p>One connected system, with experiences tailored to each role.</p>
+            </div>
+
+            <div class="roles-grid combined-roles-grid">
+
+                <button type="button" class="role-card admin-role" data-title="Administrator" data-description="The Administrator has complete control over the library system. They can manage books and members, create staff accounts, control permissions, configure library settings and view analytics and reports.">
+                    <div class="role-icon">A</div>
+                    <span class="role-label">01 | ADMINISTRATION</span>
+                    <h3>Administrator</h3>
+                    <p>Manage the entire library from one central place.</p>
+                    <ul>
+                        <li>Manage books and members</li>
+                        <li>Control staff accounts and permissions</li>
+                        <li>Configure library settings</li>
+                        <li>View analytics and reports</li>
+                    </ul>
+                </button>
+
+                <button type="button" class="role-card staff-role" data-title="Librarian / Staff" data-description="Librarians and Staff handle everyday library operations. They can issue and return books, manage member records, handle reservations, monitor overdue books and keep transactions organised according to their permissions.">
+                    <div class="role-icon">S</div>
+                    <span class="role-label">02 | DAILY OPERATIONS</span>
+                    <h3>Librarian / Staff</h3>
+                    <p>Keep everyday library activities running smoothly.</p>
+                    <ul>
+                        <li>Issue and return books</li>
+                        <li>Manage member records</li>
+                        <li>Handle reservations</li>
+                        <li>Track overdue books</li>
+                    </ul>
+                </button>
+
+                <button type="button" class="role-card member-role" data-title="Library Member" data-description="Library Members can explore the book collection, view their borrowing information, check due dates and reserve books. Their personal portal makes it easier to stay informed about their library activity.">
+                    <div class="role-icon">M</div>
+                    <span class="role-label">03 | READING EXPERIENCE</span>
+                    <h3>Library Member</h3>
+                    <p>Enjoy a convenient and organised reading experience.</p>
+                    <ul>
+                        <li>Explore the book collection</li>
+                        <li>View borrowing information</li>
+                        <li>Check due dates</li>
+                        <li>Reserve available titles</li>
+                    </ul>
+                </button>
+
+            </div>
+
+            <p class="roles-note">
+                Your dashboard and available features depend on your assigned account role.
+            </p>
+
+        </section>
+
+        <section class="about-banner" id="about">
+            <div>
+                <span>MORE THAN JUST A LIBRARY</span>
+                <h2>Turn curiosity into knowledge.</h2>
+                <p>Your next great discovery is only one click away.</p>
+            </div>
+            <a href="{{ url_for('login') }}">
+                Get Started <span class="css-arrow"></span>
+            </a>
+        </section>
+
+    </main>
+
+    <footer class="home-footer">
+        <div class="footer-brand">
+            <span class="library-logo">
+                <svg viewBox="0 0 48 48" aria-hidden="true">
+                    <path d="M7 10 Q16 7 24 14 Q32 7 41 10 V37 Q32 34 24 41 Q16 34 7 37 Z"
+                          fill="none" stroke="currentColor" stroke-width="3"/>
+                    <path d="M24 14 V40" fill="none" stroke="currentColor" stroke-width="2.5"/>
+                </svg>
+            </span>
+            {{ library_settings.get('library_name', 'Smart Library') }}
+        </div>
+        <p>&copy; 2026 {{ library_settings.get('library_name', 'Smart Library') }}. All rights reserved.</p>
+        <span>MADE FOR THE LOVE OF READING</span>
+    </footer>
+
+    <!-- FEATURE DESCRIPTION POPUP -->
+    <div class="feature-modal" id="featureModal"
+         aria-hidden="true">
+        <div class="modal-backdrop" data-close-modal></div>
+
+        <div class="modal-box" role="dialog" aria-modal="true"
+             aria-labelledby="modalTitle">
+            <button type="button" class="modal-close"
+                    id="modalClose" aria-label="Close popup">&times;</button>
+
+            <div class="modal-book-icon">
+                <svg viewBox="0 0 48 48" aria-hidden="true">
+                    <path d="M7 10 Q16 7 24 14 Q32 7 41 10 V37 Q32 34 24 41 Q16 34 7 37 Z"
+                          fill="none" stroke="currentColor" stroke-width="3"/>
+                    <path d="M24 14 V40" fill="none" stroke="currentColor" stroke-width="2.5"/>
+                </svg>
+            </div>
+
+            <span class="modal-eyebrow">SMART LIBRARY FEATURE</span>
+            <h2 id="modalTitle">Feature title</h2>
+            <p id="modalDescription">Feature description</p>
+
+            <button type="button" class="modal-done"
+                    id="modalDone">Got it</button>
+        </div>
+    </div>
+
+    <script>
+        const featureCards = document.querySelectorAll(".feature-card, .role-card");
+        const featureModal = document.getElementById("featureModal");
+        const modalTitle = document.getElementById("modalTitle");
+        const modalDescription = document.getElementById("modalDescription");
+        const modalClose = document.getElementById("modalClose");
+        const modalDone = document.getElementById("modalDone");
+
+        function closeFeatureModal() {
+            featureModal.classList.remove("modal-visible");
+            featureModal.setAttribute("aria-hidden", "true");
+        }
+
+        featureCards.forEach(function(card) {
+            card.addEventListener("click", function() {
+                modalTitle.textContent = card.dataset.title;
+                document.querySelector(".modal-eyebrow").textContent = card.classList.contains("role-card") ? "YOUR LIBRARY ROLE" : "SMART LIBRARY FEATURE";
+                modalDescription.textContent = card.dataset.description;
+                featureModal.classList.add("modal-visible");
+                featureModal.setAttribute("aria-hidden", "false");
+                modalClose.focus();
+            });
+        });
+
+        modalClose.addEventListener("click", closeFeatureModal);
+        modalDone.addEventListener("click", closeFeatureModal);
+
+        featureModal.querySelector("[data-close-modal]")
+            .addEventListener("click", closeFeatureModal);
+
+        document.addEventListener("keydown", function(event) {
+            if (event.key === "Escape") {
+                closeFeatureModal();
+            }
+        });
+    </script>
+
+</body>
+</html>

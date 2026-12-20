@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Member Portal | {{ library_settings.get('library_name', 'Smart Library') }}</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #f4f7fb;
+            color: #172554;
+        }
+
+        header {
+            background: linear-gradient(120deg, #101d40, #172554 65%, #0f766e);
+            color: white;
+            padding: 20px 6%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            box-shadow: 0 5px 20px rgba(15, 23, 42, .12);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+        }
+
+        .brand-icon {
+            width: 48px;
+            height: 48px;
+            display: grid;
+            place-items: center;
+            border-radius: 15px;
+            background: rgba(255,255,255,.13);
+            font-size: 25px;
+        }
+
+        .brand h2 { margin: 0; font-size: 20px; }
+        .brand p { margin: 4px 0 0; color: #cbd5e1; font-size: 13px; }
+
+        .logout {
+            color: white;
+            text-decoration: none;
+            padding: 10px 18px;
+            border-radius: 9px;
+            background: rgba(255,255,255,.13);
+            border: 1px solid rgba(255,255,255,.2);
+            font-weight: 600;
+            transition: .2s;
+        }
+
+        .logout:hover { background: #dc2626; }
+
+        main {
+            max-width: 1250px;
+            margin: 35px auto;
+            padding: 0 24px;
+        }
+
+        .welcome {
+            position: relative;
+            overflow: hidden;
+            padding: 35px;
+            border-radius: 20px;
+            color: white;
+            background: linear-gradient(115deg, #172554, #1e40af 65%, #0f766e);
+            margin-bottom: 27px;
+            box-shadow: 0 12px 30px rgba(30,64,175,.15);
+        }
+
+        .welcome::after {
+            content: "??";
+            position: absolute;
+            right: 7%;
+            top: 50%;
+            transform: translateY(-50%) rotate(-12deg);
+            font-size: 95px;
+            opacity: .16;
+        }
+
+        .welcome-label {
+            color: #99f6e4;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .welcome h1 {
+            margin: 12px 0 8px;
+            font-size: clamp(25px, 4vw, 36px);
+        }
+
+        .welcome p {
+            color: #dbeafe;
+            margin: 0;
+            font-size: 15px;
+        }
+
+        .flash {
+            padding: 13px 17px;
+            margin-bottom: 18px;
+            border-radius: 10px;
+            background: #e0f2fe;
+            color: #075985;
+            border: 1px solid #bae6fd;
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 30px 0 17px;
+        }
+
+        .section-heading h2 {
+            font-size: 20px;
+            margin: 0;
+        }
+
+        .section-heading span {
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 17px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 23px;
+            border-radius: 15px;
+            border: 1px solid #e8edf5;
+            box-shadow: 0 5px 18px rgba(15,23,42,.04);
+            transition: transform .25s, box-shadow .25s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 25px rgba(15,23,42,.08);
+        }
+
+        .card-icon {
+            width: 42px;
+            height: 42px;
+            display: grid;
+            place-items: center;
+            border-radius: 12px;
+            background: #ecfeff;
+            font-size: 21px;
+            margin-bottom: 16px;
+        }
+
+        .card h3 {
+            margin: 0 0 9px;
+            color: #64748b;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .number {
+            font-size: 29px;
+            font-weight: 800;
+            color: #172554;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 16px;
+            border: 1px solid #e8edf5;
+            box-shadow: 0 5px 18px rgba(15,23,42,.04);
+            margin-bottom: 23px;
+        }
+
+        .profile-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .profile-item {
+            padding: 15px;
+            border-radius: 11px;
+            background: #f8fafc;
+        }
+
+        .profile-item small {
+            display: block;
+            color: #64748b;
+            margin-bottom: 7px;
+            font-size: 12px;
+        }
+
+        .profile-item strong {
+            font-size: 15px;
+            overflow-wrap: anywhere;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            background: #e0f2fe;
+            color: #075985;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .status-issued, .status-ready, .status-active {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-returned, .status-completed {
+            background: #e0f2fe;
+            color: #075985;
+        }
+
+        .status-overdue, .status-cancelled {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .table-wrap { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 680px;
+        }
+
+        th, td {
+            padding: 15px 13px;
+            text-align: left;
+            border-bottom: 1px solid #edf1f6;
+            font-size: 13px;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: .6px;
+        }
+
+        tbody tr:hover { background: #f8fafc; }
+
+        td strong { color: #172554; }
+
+        .empty {
+            text-align: center;
+            padding: 30px 15px;
+            color: #64748b;
+        }
+
+        .empty-icon {
+            display: block;
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        footer {
+            text-align: center;
+            color: #94a3b8;
+            font-size: 12px;
+            padding: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 600px) {
+            header { padding: 17px 20px; }
+            main { padding: 0 14px; margin: 22px auto; }
+            .welcome { padding: 27px 22px; }
+            .welcome::after { font-size: 65px; right: 4%; }
+            .cards { gap: 11px; }
+            .card { padding: 17px; }
+            .number { font-size: 24px; }
+            .profile-grid { grid-template-columns: 1fr; gap: 11px; }
+            .panel { padding: 18px; }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="brand">
+        <div class="brand-icon">??</div>
+        <div>
+            <h2>{{ library_settings.get('library_name', 'Smart Library') }}</h2>
+            <p>Personal Member Portal</p>
+        </div>
+    </div>
+    <a class="logout" href="{{ url_for('logout') }}">Logout ?</a>
+</header>
+
+<main>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="flash">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <section class="welcome">
+        <div class="welcome-label">MEMBER DASHBOARD</div>
+        <h1>Welcome back, {{ data.member.name }}!</h1>
+        <p>Your reading journey, borrowing activity and membership details ? all in one place.</p>
+    </section>
+
+    <div class="section-heading">
+        <h2>Your Library Overview</h2>
+        <span>Account summary</span>
+    </div>
+
+    <section class="cards">
+        <div class="card">
+            <div class="card-icon">??</div>
+            <h3>Currently Issued</h3>
+            <div class="number">
+                {{ data.transactions | selectattr('status', 'equalto', 'Issued') | list | length }}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-icon">??</div>
+            <h3>Total Borrowing Records</h3>
+            <div class="number">{{ data.transactions | length }}</div>
+        </div>
+
+        <div class="card">
+            <div class="card-icon">??</div>
+            <h3>Total Reservations</h3>
+            <div class="number">{{ data.reservations | length }}</div>
+        </div>
+
+        <div class="card">
+            <div class="card-icon">?</div>
+            <h3>Outstanding Fine</h3>
+            <div class="number">?{{ "%.2f"|format(data.total_outstanding_fine) }}</div>
+        </div>
+    </section>
+
+    <div class="section-heading">
+        <h2>My Membership</h2>
+        <span>Your profile information</span>
+    </div>
+
+    <section class="panel">
+        <div class="profile-grid">
+            <div class="profile-item">
+                <small>Member ID</small>
+                <strong>{{ data.member.member_id }}</strong>
+            </div>
+            <div class="profile-item">
+                <small>Full Name</small>
+                <strong>{{ data.member.name }}</strong>
+            </div>
+            <div class="profile-item">
+                <small>Membership Category</small>
+                <strong>{{ data.member.category }}</strong>
+            </div>
+            <div class="profile-item">
+                <small>Membership Status</small>
+                <strong>{{ data.member.status }}</strong>
+            </div>
+            <div class="profile-item">
+                <small>Membership Expiry</small>
+                <strong>{{ data.member.expiry_date or 'Not specified' }}</strong>
+            </div>
+        </div>
+    </section>
+
+    <div class="section-heading">
+        <h2>My Borrowing History</h2>
+        <span>{{ data.transactions | length }} record(s)</span>
+    </div>
+
+    <section class="panel">
+        {% if data.transactions %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Book</th>
+                        <th>Issue Date</th>
+                        <th>Due Date</th>
+                        <th>Return Date</th>
+                        <th>Status</th>
+                        <th>Outstanding Fine</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in data.transactions %}
+                    <tr>
+                        <td>
+                            <strong>{{ item.title or item.book_id }}</strong>
+                            {% if item.author %}
+                                <br><small style="color:#64748b">{{ item.author }}</small>
+                            {% endif %}
+                        </td>
+                        <td>{{ item.issue_date }}</td>
+                        <td>{{ item.due_date }}</td>
+                        <td>{{ item.return_date or '-' }}</td>
+                        <td>
+                            <span class="status status-{{ item.status|lower }}">
+                                {{ item.status }}
+                            </span>
+                        </td>
+                        <td>?{{ "%.2f"|format(item.outstanding_fine) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+            <div class="empty">
+                <span class="empty-icon">??</span>
+                <strong>No borrowing history yet</strong>
+                <p>Your borrowed books will appear here.</p>
+            </div>
+        {% endif %}
+    </section>
+
+    <div class="section-heading">
+        <h2>My Reservations</h2>
+        <span>{{ data.reservations | length }} reservation(s)</span>
+    </div>
+
+    <section class="panel">
+        {% if data.reservations %}
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Book</th>
+                        <th>Author</th>
+                        <th>Reservation Date</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in data.reservations %}
+                    <tr>
+                        <td><strong>{{ item.title or item.book_id }}</strong></td>
+                        <td>{{ item.author or '-' }}</td>
+                        <td>{{ item.reservation_date }}</td>
+                        <td>
+                            <span class="status status-{{ item.status|lower }}">
+                                {{ item.status }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+            <div class="empty">
+                <span class="empty-icon">??</span>
+                <strong>No reservations yet</strong>
+                <p>Your book reservations will appear here.</p>
+            </div>
+        {% endif %}
+    </section>
+
+</main>
+
+<footer>
+    ? 2026 {{ library_settings.get('library_name', 'Smart Library') }}. All rights reserved.
+</footer>
+
+</body>
+</html>

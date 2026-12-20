@@ -1,0 +1,456 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{{ role }} Dashboard | {{ library_settings.get('library_name', 'Smart Library') }}</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f3f6fb;
+            font-family: Arial, sans-serif;
+            color: #1e293b;
+        }
+
+        .dashboard-container {
+            max-width: 1250px;
+            margin: auto;
+            padding: 35px 25px 60px;
+        }
+
+        .dashboard-header {
+            background: linear-gradient(120deg, #172554, #164e63);
+            color: white;
+            padding: 35px;
+            border-radius: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 35px;
+            box-shadow: 0 12px 30px rgba(23, 37, 84, .15);
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand-icon {
+            width: 55px;
+            height: 55px;
+            background: rgba(255,255,255,.14);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 27px;
+        }
+
+        .dashboard-header h1 {
+            margin: 0 0 8px;
+            font-size: 27px;
+        }
+
+        .dashboard-header h2 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 500;
+            color: #a5f3fc;
+        }
+
+        .welcome-text {
+            color: #dbeafe;
+            margin-top: 12px;
+        }
+
+        .logout-button {
+            background: #ef4444;
+            color: white;
+            padding: 12px 21px;
+            border-radius: 9px;
+            text-decoration: none;
+            font-weight: bold;
+            transition: .2s;
+        }
+
+        .logout-button:hover {
+            background: #dc2626;
+            transform: translateY(-2px);
+        }
+
+        .section-heading {
+            margin-bottom: 20px;
+        }
+
+        .section-heading h2 {
+            font-size: 21px;
+            margin-bottom: 7px;
+            color: #172554;
+        }
+
+        .section-heading p {
+            color: #64748b;
+            margin: 0;
+            font-size: 14px;
+        }
+
+        .dashboard-section {
+            margin-bottom: 38px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 18px;
+        }
+
+        .dashboard-card {
+            background: white;
+            padding: 23px;
+            border-radius: 15px;
+            border: 1px solid #e5eaf2;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, .04);
+            transition: .25s;
+        }
+
+        .dashboard-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 25px rgba(15, 23, 42, .09);
+        }
+
+        .card-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: #e0f2fe;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 21px;
+            margin-bottom: 17px;
+        }
+
+        .dashboard-card h3 {
+            margin: 0 0 10px;
+            color: #64748b;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .dashboard-card p {
+            margin: 0;
+            font-size: 29px;
+            font-weight: 800;
+            color: #172554;
+        }
+
+        .dashboard-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px;
+        }
+
+        .dashboard-actions a {
+            background: white;
+            color: #1e293b;
+            padding: 20px;
+            border-radius: 13px;
+            border: 1px solid #e2e8f0;
+            text-decoration: none;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            transition: .25s;
+        }
+
+        .dashboard-actions a:hover {
+            border-color: #0d9488;
+            background: #f0fdfa;
+            transform: translateY(-4px);
+            box-shadow: 0 8px 18px rgba(13, 148, 136, .09);
+        }
+
+        .action-arrow {
+            color: #0d9488;
+            font-size: 20px;
+        }
+
+        .dashboard-footer {
+            text-align: center;
+            padding: 25px 10px 0;
+            color: #94a3b8;
+            font-size: 13px;
+        }
+
+        @media (max-width: 600px) {
+            .dashboard-container {
+                padding: 18px 13px 35px;
+            }
+
+            .dashboard-header {
+                padding: 25px 20px;
+            }
+
+            .dashboard-header h1 {
+                font-size: 21px;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 11px;
+            }
+
+            .dashboard-card {
+                padding: 16px;
+            }
+
+            .dashboard-card p {
+                font-size: 24px;
+            }
+
+            .dashboard-actions {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="dashboard-container">
+
+    <header class="dashboard-header">
+
+        <div>
+            <div class="brand">
+                <div class="brand-icon">📚</div>
+                <div>
+                    <h1>{{ library_settings.get('library_name', 'Smart Library') }}</h1>
+                    <h2>{{ role }} Dashboard</h2>
+                </div>
+            </div>
+
+            <p class="welcome-text">Welcome back, {{ username }}! Your library workspace is ready.</p>
+        </div>
+
+        <a href="{{ url_for('logout') }}" class="logout-button">
+            Logout ↗
+        </a>
+
+    </header>
+
+
+    {% if role == "Admin" %}
+
+    <section class="dashboard-section">
+
+        <div class="section-heading">
+            <h2>Administrator Overview</h2>
+            <p>Monitor your library and manage its activities.</p>
+        </div>
+
+        <div class="dashboard-grid">
+
+            <div class="dashboard-card">
+                <div class="card-icon">📚</div>
+                <h3>Total Book Titles</h3>
+                <p>{{ statistics.get('total_books', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="card-icon">📖</div>
+                <h3>Total Copies</h3>
+                <p>{{ statistics.get('total_copies', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="card-icon">✅</div>
+                <h3>Available Copies</h3>
+                <p>{{ statistics.get('available_copies', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="card-icon">👥</div>
+                <h3>Total Members</h3>
+                <p>{{ statistics.get('total_members', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="card-icon">📕</div>
+                <h3>Issued Books</h3>
+                <p>{{ statistics.get('currently_issued', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="card-icon">⏰</div>
+                <h3>Overdue Books</h3>
+                <p>{{ statistics.get('overdue_books', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="card-icon">₹</div>
+                <h3>Total Fines</h3>
+                <p>₹{{ statistics.get('total_fines', 0) }}</p>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="dashboard-section">
+
+        <div class="section-heading">
+            <h2>Administration</h2>
+            <p>Control library resources, accounts and system settings.</p>
+        </div>
+
+        <div class="dashboard-actions">
+            <a href="{{ url_for('books') }}">📚 View Books <span class="action-arrow">→</span></a>
+            <a href="{{ url_for('add_book') }}">➕ Add Books <span class="action-arrow">→</span></a>
+            <a href="{{ url_for('issue_book') }}">📤 Issue Books <span class="action-arrow">→</span></a>
+            <a href="{{ url_for('manage_members') }}">👥 Manage Members <span class="action-arrow">→</span></a>
+            <a href="{{ url_for('management', page='staff_accounts') }}">🧑‍💼 Manage Staff Accounts <span class="action-arrow">→</span></a>
+            <a href="{{ url_for('view_transactions') }}">📋 View Transactions <span class="action-arrow">→</span></a>
+            <a href="{{ url_for('management', page='reports') }}">📊 View Reports <span class="action-arrow">→</span></a>
+            <a href="{{ url_for('management', page='analytics') }}">📈 Library Analytics <span class="action-arrow">→</span></a>
+            <a href="{{ url_for('system_settings') }}">⚙️ System Settings <span class="action-arrow">→</span></a>
+        </div>
+
+    </section>
+
+
+    {% elif role == "Librarian" %}
+
+    <section class="dashboard-section">
+
+        <div class="section-heading">
+            <h2>Librarian Overview</h2>
+            <p>Keep track of books and daily library operations.</p>
+        </div>
+
+        <div class="dashboard-grid">
+
+            <div class="dashboard-card">
+                <div class="card-icon">📚</div>
+                <h3>Total Books</h3>
+                <p>{{ statistics.get('total_books', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="card-icon">✅</div>
+                <h3>Available Copies</h3>
+                <p>{{ statistics.get('available_copies', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="card-icon">📕</div>
+                <h3>Issued Books</h3>
+                <p>{{ statistics.get('currently_issued', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="card-icon">⏰</div>
+                <h3>Overdue Books</h3>
+                <p>{{ statistics.get('overdue_books', 0) }}</p>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="dashboard-section">
+
+        <div class="section-heading">
+            <h2>Library Operations</h2>
+            <p>Manage books, members, borrowing and reservations.</p>
+        </div>
+
+        <div class="dashboard-actions">
+            <a href="{{ url_for('books') }}">📚 View Books <span class="action-arrow">→</span></a>
+            <a href="{{ url_for('books') }}">🔍 Search Books <span class="action-arrow">→</span></a>
+            <a href="{{ url_for('add_book') }}">➕ Add Books <span class="action-arrow">→</span></a>
+            <a href="{{ url_for('issue_book') }}">📤 Issue Books <span class="action-arrow">→</span></a>
+            <a href="{{ url_for('return_book') }}">📥 Return Books <span class="action-arrow">→</span></a>
+            <a href="{{ url_for('management', page='reservations') }}">🔖 Manage Reservations <span class="action-arrow">→</span></a>
+            <a href="{{ url_for('manage_members') }}">👥 Manage Members <span class="action-arrow">→</span></a>
+            <a href="{{ url_for('management', page='fines') }}">💰 Fine Management <span class="action-arrow">→</span></a>
+            <a href="{{ url_for('view_transactions') }}">📋 View Transactions <span class="action-arrow">→</span></a>
+        </div>
+
+    </section>
+
+
+    {% elif role == "Staff" %}
+
+    <section class="dashboard-section">
+
+        <div class="section-heading">
+            <h2>Staff Overview</h2>
+            <p>Your daily library activity at a glance.</p>
+        </div>
+
+        <div class="dashboard-grid">
+
+            <div class="dashboard-card">
+                <div class="card-icon">📚</div>
+                <h3>Total Books</h3>
+                <p>{{ statistics.get('total_books', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="card-icon">✅</div>
+                <h3>Available Copies</h3>
+                <p>{{ statistics.get('available_copies', 0) }}</p>
+            </div>
+
+            <div class="dashboard-card">
+                <div class="card-icon">📕</div>
+                <h3>Currently Issued</h3>
+                <p>{{ statistics.get('currently_issued', 0) }}</p>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="dashboard-section">
+
+        <div class="section-heading">
+            <h2>Staff Operations</h2>
+            <p>Quick access to your permitted library tasks.</p>
+        </div>
+
+        <div class="dashboard-actions">
+            <a href="{{ url_for('books') }}">🔍 Search Books <span class="action-arrow">→</span></a>
+            <a href="{{ url_for('books') }}">📚 View Books <span class="action-arrow">→</span></a>
+            <a href="{{ url_for('issue_book') }}">📤 Issue Books <span class="action-arrow">→</span></a>
+            <a href="{{ url_for('manage_members') }}">👥 View Members <span class="action-arrow">→</span></a>
+            <a href="{{ url_for('management', page='reservations') }}">🔖 View Reservations <span class="action-arrow">→</span></a>
+        </div>
+
+    </section>
+
+    {% endif %}
+
+    <footer class="dashboard-footer">
+        © 2026 {{ library_settings.get('library_name', 'Smart Library') }}. All rights reserved.
+    </footer>
+
+</div>
+
+</body>
+</html>

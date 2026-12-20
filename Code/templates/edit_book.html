@@ -1,0 +1,111 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Book | Smart Library</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .edit-container {
+            max-width: 650px;
+            margin: 40px auto;
+            padding: 30px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+        .edit-container h2 { margin-bottom: 20px; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: bold;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+        }
+        .edit-button {
+            padding: 12px 22px;
+            border: none;
+            border-radius: 6px;
+            background: #2457a7;
+            color: white;
+            cursor: pointer;
+        }
+        .back-link { display: inline-block; margin-top: 18px; }
+        .message { padding: 10px; margin-bottom: 12px; border-radius: 5px; }
+        .success { background: #e2f5e8; color: #17652e; }
+        .error { background: #fde8e8; color: #a32121; }
+    </style>
+</head>
+<body>
+
+    <div class="edit-container">
+
+        <h2>Edit Book Details</h2>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="message {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST">
+
+            <div class="form-group">
+                <label>Book ID</label>
+                <input type="text" value="{{ book['book_id'] }}" disabled>
+            </div>
+
+            <div class="form-group">
+                <label>Book Title</label>
+                <input type="text" name="title" value="{{ book['title'] }}" required>
+            </div>
+
+            <div class="form-group">
+                <label>Author</label>
+                <input type="text" name="author" value="{{ book['author'] }}" required>
+            </div>
+
+            <div class="form-group">
+                <label>Category</label>
+                <input type="text" name="category" value="{{ book['category'] or '' }}">
+            </div>
+
+            <div class="form-group">
+                <label>ISBN</label>
+                <input type="text" name="isbn" value="{{ book['isbn'] or '' }}">
+            </div>
+
+            <div class="form-group">
+                <label>Publisher</label>
+                <input type="text" name="publisher" value="{{ book['publisher'] or '' }}">
+            </div>
+
+            <div class="form-group">
+                <label>Total Copies</label>
+                <input type="number" name="total_copies" min="1"
+                       value="{{ book['total_copies'] }}" required>
+            </div>
+
+            <div class="form-group">
+                <label>Shelf Location</label>
+                <input type="text" name="shelf_location"
+                       value="{{ book['shelf_location'] or '' }}">
+            </div>
+
+            <button type="submit" class="edit-button">Save Changes</button>
+
+        </form>
+
+        <a class="back-link" href="{{ url_for('books') }}">← Back to Books</a>
+
+    </div>
+
+</body>
+</html>

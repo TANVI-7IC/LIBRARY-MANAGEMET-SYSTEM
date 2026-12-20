@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>System Settings</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            margin: 0;
+            padding: 30px;
+        }
+        .container {
+            max-width: 650px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+        }
+        h1 { color: #26354a; }
+        .form-group { margin-bottom: 18px; }
+        label {
+            display: block;
+            margin-bottom: 7px;
+            font-weight: bold;
+        }
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 11px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 15px;
+        }
+        button {
+            background: #26354a;
+            color: white;
+            padding: 12px 22px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+        button:hover { background: #405675; }
+        .message { padding: 10px; margin-bottom: 12px; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .back { display: inline-block; margin-top: 20px; color: #26354a; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>System Settings</h1>
+    <p>Configure your library's basic operating settings.</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <form method="POST">
+        <div class="form-group">
+            <label>Library Name</label>
+            <input type="text" name="library_name"
+                   value="{{ settings.get('library_name', 'Smart Library') }}"
+                   maxlength="100" required>
+        </div>
+
+        <div class="form-group">
+            <label>Fine Per Overdue Day (?)</label>
+            <input type="number" name="fine_per_day"
+                   value="{{ settings.get('fine_per_day', '5') }}"
+                   min="0" step="0.01" required>
+        </div>
+
+        <div class="form-group">
+            <label>Student Borrowing Limit</label>
+            <input type="number" name="student_limit"
+                   value="{{ settings.get('student_limit', '3') }}"
+                   min="1" step="1" required>
+        </div>
+
+        <div class="form-group">
+            <label>Teacher Borrowing Limit</label>
+            <input type="number" name="teacher_limit"
+                   value="{{ settings.get('teacher_limit', '5') }}"
+                   min="1" step="1" required>
+        </div>
+
+        <div class="form-group">
+            <label>Public Member Borrowing Limit</label>
+            <input type="number" name="public_limit"
+                   value="{{ settings.get('public_limit', '2') }}"
+                   min="1" step="1" required>
+        </div>
+
+        <div class="form-group">
+            <label>Loan Period (Days)</label>
+            <input type="number" name="loan_period"
+                   value="{{ settings.get('loan_period', '14') }}"
+                   min="1" step="1" required>
+        </div>
+
+        <button type="submit">Save Settings</button>
+    </form>
+
+    <a class="back" href="{{ url_for('dashboard') }}">? Back to Dashboard</a>
+</div>
+</body>
+</html>
