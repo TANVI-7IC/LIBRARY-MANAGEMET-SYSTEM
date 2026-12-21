@@ -1,0 +1,177 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Upload E-Book | Smart Library{% endblock %}
+{% block heading %}Upload Digital Book{% endblock %}
+
+{% block content %}
+
+<div class="ebook-upload-page">
+
+    <div class="ebook-page-intro">
+        <h2>Add a New E-Book</h2>
+        <p>
+            Submit a digital book to the library catalogue.
+            Your submission will remain private until approved by an Admin.
+        </p>
+    </div>
+
+    <form method="POST"
+          action="{{ url_for('upload_ebook') }}"
+          enctype="multipart/form-data">
+
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="ebook-form-section">
+            <h3>Book Information</h3>
+
+            <div class="ebook-form-grid">
+
+                <div class="form-group">
+                    <label for="title">Book Title *</label>
+                    <input type="text" id="title" name="title"
+                           maxlength="200" required
+                           placeholder="Enter book title">
+                </div>
+
+                <div class="form-group">
+                    <label for="author">Author *</label>
+                    <input type="text" id="author" name="author"
+                           maxlength="150" required
+                           placeholder="Enter author name">
+                </div>
+
+                <div class="form-group">
+                    <label for="category">Category *</label>
+                    <select id="category" name="category" required>
+                        <option value="">Select category</option>
+                        <option value="Academic">Academic</option>
+                        <option value="Technology">Technology</option>
+                        <option value="Fiction">Fiction</option>
+                        <option value="Mystery">Mystery</option>
+                        <option value="Romance">Romance</option>
+                        <option value="Fantasy">Fantasy</option>
+                        <option value="Self-Development">Self-Development</option>
+                        <option value="Motivation">Motivation</option>
+                        <option value="Biography">Biography</option>
+                        <option value="Autobiography">Autobiography</option>
+                        <option value="Psychology">Psychology</option>
+                        <option value="Finance">Finance</option>
+                        <option value="Science">Science</option>
+                        <option value="Business">Business</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="genre">Genre / Tags</label>
+                    <input type="text" id="genre" name="genre"
+                           maxlength="150"
+                           placeholder="e.g. Data Science, Thriller, Productivity">
+                </div>
+
+                <div class="form-group">
+                    <label for="publisher">Publisher</label>
+                    <input type="text" id="publisher" name="publisher"
+                           maxlength="150"
+                           placeholder="Enter publisher">
+                </div>
+
+                <div class="form-group">
+                    <label for="publication_year">Publication Year</label>
+                    <input type="number" id="publication_year"
+                           name="publication_year"
+                           min="1000" max="2100"
+                           placeholder="e.g. 2024">
+                </div>
+
+                <div class="form-group">
+                    <label for="language">Language</label>
+                    <input type="text" id="language" name="language"
+                           maxlength="50" value="English">
+                </div>
+
+                <div class="form-group">
+                    <label for="isbn">ISBN</label>
+                    <input type="text" id="isbn" name="isbn"
+                           maxlength="30"
+                           placeholder="Enter ISBN if available">
+                </div>
+
+            </div>
+
+            <div class="form-group">
+                <label for="description">Book Description</label>
+                <textarea id="description" name="description"
+                          rows="5" maxlength="2000"
+                          placeholder="Write a short description of the book..."></textarea>
+            </div>
+        </div>
+
+        <div class="ebook-form-section">
+            <h3>Digital File</h3>
+
+            <div class="ebook-file-info">
+                <strong>PDF upload requirements</strong>
+                <ul>
+                    <li>Only PDF files are accepted.</li>
+                    <li>Maximum file size: 25 MB.</li>
+                    <li>Upload only books you own or are authorised to distribute.</li>
+                    <li>The file will be stored securely outside the public website folder.</li>
+                </ul>
+            </div>
+
+            <div class="form-group">
+                <label for="ebook_file">Select PDF File *</label>
+                <input type="file" id="ebook_file"
+                       name="ebook_file"
+                       accept=".pdf,application/pdf"
+                       required>
+                <small id="ebook-file-name">No file selected.</small>
+            </div>
+        </div>
+
+        <div class="ebook-approval-notice">
+            <strong>Admin Approval Required</strong>
+            <p>
+                Your submission will have Pending status.
+                It will become visible in the E-Book Library only after
+                an Admin approves it.
+            </p>
+        </div>
+
+        <div class="ebook-form-actions">
+            <button type="submit" class="btn btn-primary">
+                Submit E-Book
+            </button>
+
+            <a href="{{ url_for('ebook_library') }}" class="btn btn-secondary">
+                Cancel
+            </a>
+        </div>
+
+    </form>
+
+</div>
+
+<script>
+document.getElementById("ebook_file").addEventListener("change", function () {
+    const file = this.files[0];
+    const display = document.getElementById("ebook-file-name");
+
+    if (!file) {
+        display.textContent = "No file selected.";
+        return;
+    }
+
+    const sizeMB = file.size / (1024 * 1024);
+
+    display.textContent =
+        file.name + " (" + sizeMB.toFixed(2) + " MB)";
+
+    if (sizeMB > 25) {
+        display.textContent += " — File exceeds the 25 MB limit.";
+    }
+});
+</script>
+
+{% endblock %}

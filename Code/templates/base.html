@@ -1,5 +1,4 @@
-
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -7,48 +6,209 @@
 
     <title>{% block title %}{{ library_settings.get('library_name', 'Smart Library') }}{% endblock %}</title>
 
-    <link rel="stylesheet"
-          href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .sidebar {
+            background: linear-gradient(180deg, #101b32 0%, #142b43 100%);
+            color: #fff;
+            padding: 28px 20px;
+            border-right: 1px solid rgba(255,255,255,.08);
+        }
+
+        .sidebar h2 {
+            font-size: 21px;
+            font-weight: 800;
+            letter-spacing: -.6px;
+            padding: 8px 10px 25px;
+            border-bottom: 1px solid rgba(255,255,255,.1);
+            margin-bottom: 25px;
+        }
+
+        .sidebar .nav-label {
+            color: #8298b5;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: 1.8px;
+            padding: 12px 12px 9px;
+            text-transform: uppercase;
+        }
+
+        .sidebar a {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            padding: 13px 14px;
+            margin: 6px 0;
+            border-radius: 12px;
+            color: #c1d0e1;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all .25s ease;
+            border: 1px solid transparent;
+        }
+
+        .sidebar a:hover {
+            color: #fff;
+            background: rgba(45, 212, 191, .12);
+            border-color: rgba(45, 212, 191, .18);
+            transform: translateX(4px);
+        }
+
+        .sidebar a.active {
+            color: #ffffff;
+            background: linear-gradient(100deg, #087f83, #119c98);
+            box-shadow: 0 7px 20px rgba(8, 127, 131, .25);
+        }
+
+        .sidebar .nav-icon {
+            font-size: 18px;
+            width: 23px;
+            text-align: center;
+        }
+
+        .sidebar .role-card {
+            margin: 25px 4px 15px;
+            padding: 15px;
+            background: rgba(255,255,255,.06);
+            border: 1px solid rgba(255,255,255,.08);
+            border-radius: 13px;
+        }
+
+        .sidebar .role-card small {
+            display: block;
+            color: #91a5bf;
+            font-size: 10px;
+            margin-bottom: 6px;
+        }
+
+        .sidebar .role-card strong {
+            color: #5eead4;
+            font-size: 13px;
+        }
+
+        .sidebar a.logout-link {
+            margin-top: 20px;
+            color: #ff9a9a;
+            border: 1px solid rgba(255,100,100,.12);
+        }
+
+        .sidebar a.logout-link:hover {
+            background: rgba(255,80,80,.12);
+            border-color: rgba(255,100,100,.3);
+        }
+
+        .dashboard-content {
+            min-width: 0;
+        }
+
+        .dashboard-heading {
+            border-bottom: 1px solid rgba(120,140,160,.15);
+            padding-bottom: 20px;
+            margin-bottom: 25px;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                padding: 18px 14px;
+            }
+
+            .sidebar h2 {
+                font-size: 17px;
+            }
+
+            .sidebar a {
+                padding: 12px 10px;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
-    <div class="dashboard-layout">
+<div class="dashboard-layout">
 
-        <aside class="sidebar">
+    <aside class="sidebar">
 
-            <h2>📚 {{ library_settings.get('library_name', 'Smart Library') }}</h2>
+        <h2>📚 {{ library_settings.get('library_name', 'Smart Library') }}</h2>
 
-            <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <div class="nav-label">Workspace</div>
 
-            <a href="{{ url_for('logout') }}">Logout</a>
+        <a href="{{ url_for('dashboard') }}"
+           class="{% if request.endpoint == 'dashboard' %}active{% endif %}">
+            <span class="nav-icon">▦</span>
+            Dashboard
+        </a>
 
-        </aside>
+        <div class="nav-label">Digital Library</div>
 
-        <main class="dashboard-content">
+        <a href="{{ url_for('ebook_library') }}"
+           class="{% if request.endpoint == 'ebook_library' %}active{% endif %}">
+            <span class="nav-icon">📚</span>
+            Browse E-Books
+        </a>
 
-            <div class="dashboard-heading">
-                <div>
-                    <h1>{% block heading %}Dashboard{% endblock %}</h1>
-                    <p>Welcome, {{ username }}!</p>
-                </div>
+        {% if session.get('role') in ['Admin', 'Librarian'] %}
+        <a href="{{ url_for('upload_ebook') }}"
+           class="{% if request.endpoint == 'upload_ebook' %}active{% endif %}">
+            <span class="nav-icon">☁️</span>
+            Upload E-Book
+        </a>
+        {% endif %}
+
+        {% if session.get('role') == 'Admin' %}
+        <a href="{{ url_for('manage_ebooks') }}"
+           class="{% if request.endpoint == 'manage_ebooks' %}active{% endif %}">
+            <span class="nav-icon">✦</span>
+            Manage Submissions
+        </a>
+        {% endif %}
+
+        <div class="role-card">
+            <small>YOUR ACCOUNT</small>
+            <strong>✦ {{ session.get('role', 'Member') }}</strong>
+        </div>
+
+        <a href="{{ url_for('logout') }}" class="logout-link">
+            <span class="nav-icon">↪</span>
+            Sign Out
+        </a>
+
+    </aside>
+
+    <main class="dashboard-content">
+
+        <div class="dashboard-heading">
+            <div>
+                <h1>{% block heading %}Dashboard{% endblock %}</h1>
+                <p>Welcome, {{ username }}!</p>
             </div>
+        </div>
 
-            {% with messages = get_flashed_messages(with_categories=true) %}
-                {% if messages %}
-                    {% for category, message in messages %}
-                        <div class="alert alert-{{ category }}">
-                            {{ message }}
-                        </div>
-                    {% endfor %}
-                {% endif %}
-            {% endwith %}
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
 
-            {% block content %}{% endblock %}
+        {% block content %}{% endblock %}
 
-        </main>
+    </main>
 
-    </div>
+</div>
 
 </body>
 </html>

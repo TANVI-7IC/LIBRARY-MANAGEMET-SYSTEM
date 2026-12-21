@@ -1,0 +1,190 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Manage E-Books | Smart Library{% endblock %}
+{% block heading %}E-Book Submissions{% endblock %}
+
+{% block content %}
+
+<div class="ebook-manage-page">
+
+    <div class="ebook-page-intro">
+        <h2>Digital Book Approval Centre</h2>
+        <p>Review digital book submissions and decide which books can be published in the library catalogue.</p>
+    </div>
+
+    <div class="ebook-manage-summary">
+        <div class="ebook-summary-card">
+            <span>Total Submissions</span>
+            <strong>{{ submissions|length }}</strong>
+        </div>
+        <div class="ebook-summary-card">
+            <span>Pending Review</span>
+            <strong>{{ submissions|selectattr('approval_status', 'equalto', 'Pending')|list|length }}</strong>
+        </div>
+        <div class="ebook-summary-card">
+            <span>Approved</span>
+            <strong>{{ submissions|selectattr('approval_status', 'equalto', 'Approved')|list|length }}</strong>
+        </div>
+        <div class="ebook-summary-card">
+            <span>Rejected</span>
+            <strong>{{ submissions|selectattr('approval_status', 'equalto', 'Rejected')|list|length }}</strong>
+        </div>
+    </div>
+
+    <div class="ebook-submissions-section">
+        <h3>Submitted Digital Books</h3>
+
+        {% if submissions %}
+            <div class="ebook-submission-list">
+
+                {% for book in submissions %}
+                    <div class="ebook-submission-card">
+
+                        <div class="ebook-submission-header">
+                            <div>
+                                <h4>{{ book.title }}</h4>
+                                <p>by {{ book.author }}</p>
+                            </div>
+                            <span class="ebook-status status-{{ book.approval_status|lower }}">
+                                {{ book.approval_status }}
+                            </span>
+                        </div>
+
+                        <div class="ebook-submission-details">
+                            <div>
+                                <span>Category</span>
+                                <strong>{{ book.category }}</strong>
+                            </div>
+                            <div>
+                                <span>Genre / Tags</span>
+                                <strong>{{ book.genre or 'Not specified' }}</strong>
+                            </div>
+                            <div>
+                                <span>Submission ID</span>
+                                <strong>{{ book.ebook_id }}</strong>
+                            </div>
+                            <div>
+                                <span>Uploaded By</span>
+                                <strong>{{ book.uploaded_by }} ({{ book.uploaded_role }})</strong>
+                            </div>
+                            <div>
+                                <span>Submitted On</span>
+                                <strong>{{ book.uploaded_at }}</strong>
+                            </div>
+                            <div>
+                                <span>File Size</span>
+                                <strong>{{ "%.2f"|format(book.file_size / (1024 * 1024)) }} MB</strong>
+                            </div>
+                        </div>
+
+                        {% if book.rejection_reason %}
+                            <div class="ebook-rejection-reason">
+                                <strong>Rejection Reason:</strong>
+                                <p>{{ book.rejection_reason }}</p>
+                            </div>
+                        {% endif %}
+
+                        {% if book.approval_status == 'Pending' %}
+                            <div class="ebook-review-actions">
+                                <h5>Review Submission</h5>
+
+                                <form method="POST" action="{{ url_for('manage_ebooks') }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <input type="hidden" name="ebook_id" value="{{ book.ebook_id }}">
+
+                                    <div class="form-group">
+                                        <label for="reason-{{ loop.index }}">Rejection Reason (required only when rejecting)</label>
+                                        <textarea id="reason-{{ loop.index }}"
+                                                  name="rejection_reason"
+                                                  rows="3"
+                                                  maxlength="500"
+                                                  placeholder="Explain why this submission should be rejected, if applicable."></textarea>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label>
+                                            <input type="checkbox"
+                                                   name="download_allowed"
+                                                   value="1">
+                                            Allow members to download this E-Book
+                                        </label>
+                                        <small>
+                                            If unchecked, members can read online but cannot download.
+                                        </small>
+                                    </div>
+
+                                    <div class="ebook-review-buttons">
+                                        <button type="submit"
+                                                name="decision"
+                                                value="Approved"
+                                                class="ebook-approve-button">
+                                            ✓ Approve E-Book
+                                        </button>
+
+                                        <button type="submit"
+                                                name="decision"
+                                                value="Rejected"
+                                                class="ebook-reject-button"
+                                                onclick="return confirm('Are you sure you want to reject this E-Book?');">
+                                            ✕ Reject E-Book
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        {% else %}
+                            <div class="ebook-reviewed-notice">
+                                This submission has already been reviewed.
+                            </div>
+
+                            {% if book.approval_status == 'Approved' %}
+                                <form method="POST"
+                                      action="{{ url_for('manage_ebook_download') }}"
+                                      class="ebook-download-permission-form">
+
+                                    <input type="hidden"
+                                           name="csrf_token"
+                                           value="{{ csrf_token }}">
+
+                                    <input type="hidden"
+                                           name="ebook_id"
+                                           value="{{ book.ebook_id }}">
+
+                                    {% if book.download_allowed %}
+                                        <input type="hidden"
+                                               name="download_allowed"
+                                               value="0">
+                                        <button type="submit"
+                                                class="ebook-reject-button">
+                                            Disable Downloads
+                                        </button>
+                                        <span>Downloads currently enabled</span>
+                                    {% else %}
+                                        <input type="hidden"
+                                               name="download_allowed"
+                                               value="1">
+                                        <button type="submit"
+                                                class="ebook-approve-button">
+                                            Enable Downloads
+                                        </button>
+                                        <span>Downloads currently disabled</span>
+                                    {% endif %}
+                                </form>
+                            {% endif %}
+                        {% endif %}
+
+                    </div>
+                {% endfor %}
+
+            </div>
+        {% else %}
+            <div class="ebook-empty-state">
+                <div class="ebook-empty-icon">📚</div>
+                <h3>No E-Book Submissions Yet</h3>
+                <p>New digital book submissions will appear here when Librarians or Admins upload them.</p>
+            </div>
+        {% endif %}
+    </div>
+
+</div>
+
+{% endblock %}

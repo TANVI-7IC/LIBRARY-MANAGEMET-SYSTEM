@@ -3,6 +3,7 @@ import sqlite3
 import os
 import re
 import math
+import calendar
 
 from datetime import date, datetime, timedelta
 
@@ -378,9 +379,7 @@ def add_member_to_db(member):
     connection = connect_db()
 
     try:
-
         member_id = member.get("member_id")
-
         valid, result = validate_id(member_id, "Member ID")
 
         if not valid:
@@ -415,23 +414,30 @@ def add_member_to_db(member):
             member.get("registration_date")
         )
 
-        expiry = parse_membership_date(
-            member.get("expiry_date")
+        if registration is None:
+            print("Registration date is required.")
+            return False
+
+        month_index = registration.year * 12 + registration.month - 1 + validity
+        expiry_year, expiry_month_index = divmod(month_index, 12)
+        expiry_month = expiry_month_index + 1
+        expiry_day = min(
+            registration.day,
+            calendar.monthrange(expiry_year, expiry_month)[1]
         )
+        expiry = date(expiry_year, expiry_month, expiry_day)
 
-        if registration is None or expiry is None:
-            print("Registration and expiry dates are required.")
-            return False
+        requested_status = member.get("status", "Active")
 
-        if expiry < registration:
-            print("Expiry date cannot be before registration date.")
-            return False
-
-        status = member.get("status", "Active")
-
-        if status not in ("Active", "Expired", "Inactive"):
+        if requested_status not in ("Active", "Inactive"):
             print("Invalid member status.")
             return False
+
+        status = (
+            "Inactive" if requested_status == "Inactive"
+            else "Expired" if expiry < date.today()
+            else "Active"
+        )
 
         existing = connection.execute("""
             SELECT member_id
@@ -445,14 +451,8 @@ def add_member_to_db(member):
 
         connection.execute("""
             INSERT INTO members (
-                member_id,
-                name,
-                email,
-                category,
-                registration_date,
-                validity,
-                expiry_date,
-                status
+                member_id, name, email, category,
+                registration_date, validity, expiry_date, status
             )
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """, (
@@ -467,19 +467,15 @@ def add_member_to_db(member):
         ))
 
         connection.commit()
-
         print("Member saved successfully!")
-
         return True
 
     except (ValueError, TypeError) as error:
-
         connection.rollback()
         print("Invalid member details:", error)
         return False
 
     except sqlite3.Error as error:
-
         connection.rollback()
         print("Database error:", error)
         return False
@@ -1775,17 +1771,35 @@ def get_all_members():
     connection = connect_db()
 
     try:
-
-        members = connection.execute("""
+        rows = connection.execute("""
             SELECT *
             FROM members
             ORDER BY member_id
         """).fetchall()
 
+        members = []
+
+        for row in rows:
+            member = dict(row)
+
+            try:
+                expiry = parse_membership_date(member.get("expiry_date"))
+
+                if (
+                    expiry is not None
+                    and expiry < date.today()
+                    and member.get("status") != "Inactive"
+                ):
+                    member["status"] = "Expired"
+
+            except (ValueError, TypeError, AttributeError):
+                pass
+
+            members.append(member)
+
         return members
 
     except sqlite3.Error as error:
-
         print("Error retrieving members:", error)
         return []
 
@@ -2195,5 +2209,6 @@ def update_library_settings(settings):
 
     finally:
         connection.close()
+
 
 

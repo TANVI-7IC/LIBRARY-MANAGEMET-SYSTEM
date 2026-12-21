@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block title %}E-Book Library | Smart Library{% endblock %}
+{% block heading %}Digital Library{% endblock %}
+
+{% block content %}
+
+<div class="ebook-library-page">
+
+    <section class="ebook-library-hero">
+        <div>
+            <span class="ebook-hero-label">SMART LIBRARY • DIGITAL COLLECTION</span>
+            <h2>Your Next Great Read Starts Here.</h2>
+            <p>Explore academic resources, technology, fiction, biographies and inspiring books in one digital library.</p>
+
+            <div class="ebook-hero-stats">
+                <div>
+                    <strong>{{ ebooks|length }}</strong>
+                    <span>Matching Books</span>
+                </div>
+                <div>
+                    <strong>PDF</strong>
+                    <span>Digital Collection</span>
+                </div>
+                <div>
+                    <strong>Anytime</strong>
+                    <span>Library Access</span>
+                </div>
+            </div>
+        </div>
+        <div class="ebook-hero-icon">📚</div>
+    </section>
+
+    <section class="ebook-search-section">
+        <form method="GET" action="{{ url_for('ebook_library') }}" class="ebook-search-form">
+
+            <div class="ebook-search-input">
+                <span>⌕</span>
+                <input type="search"
+                       name="search"
+                       value="{{ search }}"
+                       placeholder="Search by title, author, category or genre..."
+                       aria-label="Search digital books">
+            </div>
+
+            <select name="category" aria-label="Filter by category">
+                <option value="">All Categories</option>
+                {% for category in categories %}
+                    <option value="{{ category }}"
+                        {% if selected_category == category %}selected{% endif %}>
+                        {{ category }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <button type="submit" class="ebook-search-button">Search Books</button>
+
+            {% if search or selected_category %}
+                <a href="{{ url_for('ebook_library') }}" class="ebook-clear-filter">Clear</a>
+            {% endif %}
+
+        </form>
+    </section>
+
+    <section class="ebook-catalogue-section">
+
+        <div class="ebook-section-heading">
+            <div>
+                <span class="ebook-section-label">EXPLORE COLLECTION</span>
+                <h3>Available E-Books</h3>
+                <p>Browse the digital books approved by your library.</p>
+            </div>
+            <span class="ebook-result-count">{{ ebooks|length }} result(s)</span>
+        </div>
+
+        {% if ebooks %}
+
+            <div class="ebook-catalogue-grid">
+
+                {% for book in ebooks %}
+
+                    <article class="ebook-book-card">
+
+                        <div class="ebook-book-cover">
+                            <span class="ebook-cover-icon">📖</span>
+                            <span class="ebook-cover-category">{{ book.category }}</span>
+                        </div>
+
+                        <div class="ebook-book-information">
+
+                            <h4>{{ book.title }}</h4>
+                            <p class="ebook-book-author">By {{ book.author }}</p>
+
+                            {% if book.genre %}
+                                <div class="ebook-book-tags">
+                                    {% for tag in book.genre.split(',') %}
+                                        <span>{{ tag.strip() }}</span>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+
+                            {% if book.description %}
+                                <p class="ebook-book-description">{{ book.description }}</p>
+                            {% else %}
+                                <p class="ebook-book-description">
+                                    Discover this title in the Smart Library digital collection.
+                                </p>
+                            {% endif %}
+
+                            <div class="ebook-book-meta">
+                                {% if book.publisher %}
+                                    <span>Publisher: {{ book.publisher }}</span>
+                                {% endif %}
+
+                                {% if book.publication_year %}
+                                    <span>Year: {{ book.publication_year }}</span>
+                                {% endif %}
+
+                                <span>Language: {{ book.language or 'English' }}</span>
+                            </div>
+
+                            <div class="ebook-book-actions">
+
+                                <a href="{{ url_for('read_ebook', ebook_id=book.ebook_id) }}"
+                                   class="ebook-read-button">
+                                    Read Online
+                                </a>
+
+                                {% if book.download_allowed %}
+                                    <a href="{{ url_for('download_ebook', ebook_id=book.ebook_id) }}"
+                                       class="ebook-download-button">
+                                        Download
+                                    </a>
+                                {% else %}
+                                    <span class="ebook-download-disabled">
+                                        Download Restricted
+                                    </span>
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+
+            <div class="ebook-catalogue-empty">
+                <div>📚</div>
+                <h3>No E-Books Found</h3>
+
+                {% if search or selected_category %}
+                    <p>No approved digital books match your current search. Try another title, author or category.</p>
+                    <a href="{{ url_for('ebook_library') }}">View All E-Books</a>
+                {% else %}
+                    <p>The digital collection is waiting for its first approved book submission.</p>
+                {% endif %}
+            </div>
+
+        {% endif %}
+
+    </section>
+
+    <div class="ebook-library-note">
+        <strong>Digital Library Notice</strong>
+        <p>
+            Only approved digital books are displayed here.
+            Download availability depends on permissions set by the library administrator.
+        </p>
+    </div>
+
+</div>
+
+{% endblock %}

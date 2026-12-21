@@ -359,10 +359,66 @@
             .actions-grid { grid-template-columns: 1fr; }
             .panel { padding: 17px; }
         }
+            .dashboard-layout { display:flex; min-height:100vh; }
+        .sidebar { width:255px; flex-shrink:0; background:linear-gradient(180deg,#101b32,#142b43); color:white; padding:28px 20px; }
+        .sidebar h2 { font-size:21px; padding:8px 10px 25px; border-bottom:1px solid rgba(255,255,255,.1); margin-bottom:25px; }
+        .sidebar .nav-label { color:#8298b5; font-size:10px; font-weight:800; letter-spacing:1.8px; padding:12px 12px 9px; text-transform:uppercase; }
+        .sidebar a { display:flex; align-items:center; gap:13px; padding:13px 14px; margin:6px 0; border-radius:12px; color:#c1d0e1; text-decoration:none; font-size:13px; font-weight:600; }
+        .sidebar a:hover { color:white; background:rgba(45,212,191,.12); }
+        .sidebar a.active { color:white; background:linear-gradient(100deg,#087f83,#119c98); }
+        .sidebar .role-card { margin:25px 4px 15px; padding:15px; background:rgba(255,255,255,.06); border-radius:13px; }
+        .sidebar .role-card small { display:block; color:#91a5bf; font-size:10px; margin-bottom:6px; }
+        .sidebar .role-card strong { color:#5eead4; font-size:13px; }
+        .dashboard-content { flex:1; min-width:0; }
+        @media(max-width:768px) { .dashboard-layout { flex-direction:column; } .sidebar { width:100%; } }
+            .dashboard-layout { display:flex; min-height:100vh; }
+        .sidebar { width:255px; flex-shrink:0; background:linear-gradient(180deg,#101b32,#142b43); color:white; padding:28px 20px; }
+        .sidebar h2 { font-size:21px; padding:8px 10px 25px; border-bottom:1px solid rgba(255,255,255,.1); margin-bottom:25px; }
+        .sidebar .nav-label { color:#8298b5; font-size:10px; font-weight:800; letter-spacing:1.8px; padding:12px 12px 9px; text-transform:uppercase; }
+        .sidebar a { display:flex; align-items:center; gap:13px; padding:13px 14px; margin:6px 0; border-radius:12px; color:#c1d0e1; text-decoration:none; font-size:13px; font-weight:600; }
+        .sidebar a:hover { color:white; background:rgba(45,212,191,.12); }
+        .sidebar a.active { color:white; background:linear-gradient(100deg,#087f83,#119c98); }
+        .sidebar .role-card { margin:25px 4px 15px; padding:15px; background:rgba(255,255,255,.06); border-radius:13px; }
+        .sidebar .role-card small { display:block; color:#91a5bf; font-size:10px; margin-bottom:6px; }
+        .sidebar .role-card strong { color:#5eead4; font-size:13px; }
+        .dashboard-content { flex:1; min-width:0; }
+        @media(max-width:768px) { .dashboard-layout { flex-direction:column; } .sidebar { width:100%; } }
+            .dashboard-layout { display:flex; min-height:100vh; }
+        .sidebar { width:255px; flex-shrink:0; background:linear-gradient(180deg,#101b32,#142b43); color:white; padding:28px 20px; }
+        .sidebar h2 { font-size:21px; padding:8px 10px 25px; border-bottom:1px solid rgba(255,255,255,.1); margin-bottom:25px; }
+        .sidebar .nav-label { color:#8298b5; font-size:10px; font-weight:800; letter-spacing:1.8px; padding:12px 12px 9px; text-transform:uppercase; }
+        .sidebar a { display:flex; align-items:center; gap:13px; padding:13px 14px; margin:6px 0; border-radius:12px; color:#c1d0e1; text-decoration:none; font-size:13px; font-weight:600; }
+        .sidebar a:hover { color:white; background:rgba(45,212,191,.12); }
+        .sidebar a.active { color:white; background:linear-gradient(100deg,#087f83,#119c98); }
+        .sidebar .role-card { margin:25px 4px 15px; padding:15px; background:rgba(255,255,255,.06); border-radius:13px; }
+        .sidebar .role-card small { display:block; color:#91a5bf; font-size:10px; margin-bottom:6px; }
+        .sidebar .role-card strong { color:#5eead4; font-size:13px; }
+        .dashboard-content { flex:1; min-width:0; }
+        @media(max-width:768px) { .dashboard-layout { flex-direction:column; } .sidebar { width:100%; } }
     </style>
 </head>
 
 <body>
+<div class="dashboard-layout">
+    <aside class="sidebar">
+        <h2>📚 {{ library_settings.get('library_name', 'Smart Library') }}</h2>
+        <div class="nav-label">Workspace</div>
+        <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'dashboard' %}active{% endif %}">▦ Dashboard</a>
+        <div class="nav-label">Digital Library</div>
+        <a href="{{ url_for('ebook_library') }}" class="{% if request.endpoint == 'ebook_library' %}active{% endif %}">📚 Browse E-Books</a>
+        {% if session.get('role') in ['Admin', 'Librarian'] %}
+        <a href="{{ url_for('upload_ebook') }}" class="{% if request.endpoint == 'upload_ebook' %}active{% endif %}">☁️ Upload E-Book</a>
+        {% endif %}
+        {% if session.get('role') == 'Admin' %}
+        <a href="{{ url_for('manage_ebooks') }}" class="{% if request.endpoint == 'manage_ebooks' %}active{% endif %}">✦ Manage Submissions</a>
+        {% endif %}
+        <div class="role-card">
+            <small>YOUR ACCOUNT</small>
+            <strong>{{ session.get('role', 'Member') }}</strong>
+        </div>
+        <a href="{{ url_for('logout') }}" class="logout-link">↪ Sign Out</a>
+    </aside>
+    <main class="dashboard-content">
 <div class="dashboard-container">
 
     <header class="hero">
@@ -650,6 +706,8 @@
         © 2026 {{ library_settings.get('library_name', 'Smart Library') }}. All rights reserved.
     </footer>
 
+</div>
+</main>
 </div>
 </body>
 </html>

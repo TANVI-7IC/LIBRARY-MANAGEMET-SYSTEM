@@ -52,6 +52,15 @@ from modules.database_management import (
 )
 
 
+from modules.ebook_management import (
+    upload_digital_book,
+    get_ebook_submissions,
+    review_digital_book,
+    get_approved_ebooks,
+    get_approved_ebook_file,
+    update_ebook_download_permission
+)
+
 # ==========================================================
 # APPLICATION CONFIGURATION
 # ==========================================================
@@ -296,7 +305,6 @@ def manage_members():
             "category": request.form.get("category", "").strip(),
             "registration_date": request.form.get("registration_date", "").strip(),
             "validity": request.form.get("validity", "").strip(),
-            "expiry_date": request.form.get("expiry_date", "").strip(),
             "status": request.form.get("status", "Active").strip()
         }
 
@@ -827,6 +835,251 @@ def management(page):
         role=role
     )
 # ==========================================================
+# E-BOOK SECURITY HELPERS
+# ==========================================================
+
+def ebook_role_required(*allowed_roles):
+
+    def decorator(function):
+
+        @wraps(function)
+        @login_required
+        def decorated_function(*args, **kwargs):
+
+            if session.get("role") not in allowed_roles:
+                flash("You do not have permission to perform this action.", "error")
+                return redirect(url_for("ebook_library"))
+
+            return function(*args, **kwargs)
+
+        return decorated_function
+
+    return decorator
+
+
+def get_ebook_csrf_token():
+
+    if "ebook_csrf_token" not in session:
+        session["ebook_csrf_token"] = secrets.token_urlsafe(32)
+
+    return session["ebook_csrf_token"]
+
+
+def validate_ebook_csrf():
+
+    submitted_token = request.form.get("csrf_token", "")
+    stored_token = session.get("ebook_csrf_token", "")
+
+    return bool(
+        submitted_token
+        and stored_token
+        and secrets.compare_digest(submitted_token, stored_token)
+    )
+
+
+# ==========================================================
+# ==========================================================
+# E-BOOK DIGITAL LIBRARY
+# ==========================================================
+
+@app.route("/ebooks")
+@login_required
+def ebook_library():
+
+    search = request.args.get("search", "").strip()
+    category = request.args.get("category", "").strip()
+
+    all_ebooks = get_approved_ebooks()
+
+    categories = sorted({
+        book["category"]
+        for book in all_ebooks
+        if book.get("category")
+    })
+
+    ebooks = get_approved_ebooks(
+        search=search,
+        category=category
+    )
+
+    return render_template(
+        "ebook_library.html",
+        ebooks=ebooks,
+        categories=categories,
+        search=search,
+        selected_category=category,
+        role=session.get("role"),
+        username=session.get("username")
+    )
+
+
+# ==========================================================
+# E-BOOK UPLOAD
+# ==========================================================
+
+@app.route("/ebooks/upload", methods=["GET", "POST"])
+@ebook_role_required("Admin", "Librarian")
+def upload_ebook():
+
+    if request.method == "POST":
+
+        if not validate_ebook_csrf():
+            flash("Security validation failed. Please try again.", "error")
+            return redirect(url_for("upload_ebook"))
+
+        metadata = {
+            "title": request.form.get("title", ""),
+            "author": request.form.get("author", ""),
+            "category": request.form.get("category", ""),
+            "genre": request.form.get("genre", ""),
+            "description": request.form.get("description", ""),
+            "publisher": request.form.get("publisher", ""),
+            "publication_year": request.form.get("publication_year", ""),
+            "language": request.form.get("language", "English"),
+            "isbn": request.form.get("isbn", "")
+        }
+
+        uploaded_file = request.files.get("ebook_file")
+
+        success, message, ebook_id = upload_digital_book(
+            uploaded_file,
+            metadata,
+            session.get("username"),
+            session.get("role")
+        )
+
+        if success:
+            flash(
+                "E-Book submitted successfully. It is awaiting Admin approval.",
+                "success"
+            )
+            return redirect(url_for("ebook_library"))
+
+        flash(message, "error")
+
+    return render_template(
+        "ebook_upload.html",
+        csrf_token=get_ebook_csrf_token(),
+        username=session.get("username")
+    )
+
+
+# ==========================================================
+# ADMIN: E-BOOK SUBMISSION MANAGEMENT
+# ==========================================================
+
+@app.route("/ebooks/manage", methods=["GET", "POST"])
+@ebook_role_required("Admin")
+def manage_ebooks():
+
+    if request.method == "POST":
+
+        if not validate_ebook_csrf():
+            flash("Security validation failed. Please try again.", "error")
+            return redirect(url_for("manage_ebooks"))
+
+        ebook_id = request.form.get("ebook_id", "").strip()
+        decision = request.form.get("decision", "").strip()
+        rejection_reason = request.form.get("rejection_reason", "").strip()
+
+        download_allowed = request.form.get("download_allowed") == "1"
+
+        success, message = review_digital_book(
+            ebook_id,
+            session.get("username"),
+            session.get("role"),
+            decision,
+            rejection_reason,
+            download_allowed
+        )
+
+        flash(message, "success" if success else "error")
+
+        return redirect(url_for("manage_ebooks"))
+
+    submissions = get_ebook_submissions()
+
+    return render_template(
+        "ebook_manage.html",
+        submissions=submissions,
+        csrf_token=get_ebook_csrf_token(),
+        username=session.get("username")
+    )
+
+
+# ==========================================================
+# E-BOOK: SECURE ONLINE READING
+# ==========================================================
+
+@app.route("/ebooks/read/<ebook_id>")
+@login_required
+def read_ebook(ebook_id):
+
+    book, file_path = get_approved_ebook_file(ebook_id)
+
+    if book is None:
+        flash("This E-Book is unavailable or has not been approved.", "error")
+        return redirect(url_for("ebook_library"))
+
+    return send_file(
+        file_path,
+        mimetype="application/pdf",
+        as_attachment=False,
+        download_name=book["original_filename"] or "ebook.pdf"
+    )
+
+
+# ==========================================================
+# E-BOOK: PERMISSION-BASED DOWNLOAD
+# ==========================================================
+
+@app.route("/ebooks/download/<ebook_id>")
+@login_required
+def download_ebook(ebook_id):
+
+    book, file_path = get_approved_ebook_file(ebook_id)
+
+    if book is None:
+        flash("This E-Book is unavailable or has not been approved.", "error")
+        return redirect(url_for("ebook_library"))
+
+    if not book["download_allowed"]:
+        flash("Downloading this E-Book is restricted by the library.", "error")
+        return redirect(url_for("ebook_library"))
+
+    return send_file(
+        file_path,
+        mimetype="application/pdf",
+        as_attachment=True,
+        download_name=book["original_filename"] or "ebook.pdf"
+    )
+
+
+# ==========================================================
+# ADMIN: CHANGE EXISTING E-BOOK DOWNLOAD PERMISSION
+# ==========================================================
+
+@app.route("/ebooks/manage-download", methods=["POST"])
+@ebook_role_required("Admin")
+def manage_ebook_download():
+
+    if not validate_ebook_csrf():
+        flash("Security validation failed. Please try again.", "error")
+        return redirect(url_for("manage_ebooks"))
+
+    ebook_id = request.form.get("ebook_id", "").strip()
+    allowed = request.form.get("download_allowed") == "1"
+
+    success, message = update_ebook_download_permission(
+        ebook_id,
+        allowed,
+        session.get("role")
+    )
+
+    flash(message, "success" if success else "error")
+    return redirect(url_for("manage_ebooks"))
+
+
 # APPLICATION START
 # ==========================================================
 
@@ -837,7 +1090,3 @@ if __name__ == "__main__":
         port=5000,
         debug=True
     )
-
-
-
-
