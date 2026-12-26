@@ -1,189 +1,336 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 
 {% block title %}Manage E-Books | Smart Library{% endblock %}
-{% block heading %}E-Book Submissions{% endblock %}
+{% block heading %}E-Book Management{% endblock %}
+
+{% block extra_head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ebook_editorial.css') }}">
+{% endblock %}
 
 {% block content %}
 
-<div class="ebook-manage-page">
+{% set counts = summary if summary is defined and summary else {
+    'total': submissions|length,
+    'pending': submissions|selectattr('approval_status', 'equalto', 'Pending')|list|length,
+    'approved': submissions|selectattr('approval_status', 'equalto', 'Approved')|list|length,
+    'rejected': submissions|selectattr('approval_status', 'equalto', 'Rejected')|list|length,
+    'published': submissions|selectattr('approval_status', 'equalto', 'Approved')|selectattr('is_published', 'equalto', 1)|list|length,
+    'featured': submissions|selectattr('approval_status', 'equalto', 'Approved')|selectattr('is_featured', 'equalto', 1)|list|length
+} %}
+{% set has_active_filters = search or approval_status or publish_status or selected_category or featured_filter %}
 
-    <div class="ebook-page-intro">
-        <h2>Digital Book Approval Centre</h2>
-        <p>Review digital book submissions and decide which books can be published in the library catalogue.</p>
+<div class="ebook-manage-page eb-editorial" style="display: flex; flex-direction: column; gap: 18px; max-width: 1220px; margin: 0 auto;">
+
+    <section class="eb-header-band" aria-labelledby="manageEditorialTitle">
+        <div class="eb-header-row">
+            <div class="eb-header-copy">
+                <span class="eb-eyebrow">ADMINISTRATION &bull; DIGITAL COLLECTION</span>
+                <h2 id="manageEditorialTitle" class="eb-page-heading">E-Book Approval &amp; Catalogue Control</h2>
+                <p class="eb-header-subtitle">
+                    Review staff submissions, edit metadata and covers, control member publication visibility, highlight featured editions, and manage download permissions.
+                </p>
+            </div>
+
+            <div class="eb-header-aside">
+                <a href="{{ url_for('upload_ebook') }}" class="eb-btn-primary">+ Upload E-Book</a>
+                <a href="{{ url_for('ebook_library') }}" class="eb-btn-secondary">Member Catalogue</a>
+            </div>
+        </div>
+    </section>
+
+    <div class="eb-manage-summary" aria-label="E-Book management summary">
+        <div class="eb-stat-tile">
+            <span class="eb-stat-tile__label">Total Titles</span>
+            <strong class="eb-stat-tile__val">{{ counts.total }}</strong>
+        </div>
+
+        <div class="eb-stat-tile eb-stat-tile--pending">
+            <span class="eb-stat-tile__label">Pending Review</span>
+            <strong class="eb-stat-tile__val">{{ counts.pending }}</strong>
+        </div>
+
+        <div class="eb-stat-tile eb-stat-tile--approved">
+            <span class="eb-stat-tile__label">Approved</span>
+            <strong class="eb-stat-tile__val">{{ counts.approved }}</strong>
+        </div>
+
+        <div class="eb-stat-tile eb-stat-tile--published">
+            <span class="eb-stat-tile__label">Published</span>
+            <strong class="eb-stat-tile__val">{{ counts.published }}</strong>
+        </div>
+
+        <div class="eb-stat-tile eb-stat-tile--featured">
+            <span class="eb-stat-tile__label">Featured</span>
+            <strong class="eb-stat-tile__val">{{ counts.featured }}</strong>
+        </div>
+
+        <div class="eb-stat-tile eb-stat-tile--rejected">
+            <span class="eb-stat-tile__label">Rejected</span>
+            <strong class="eb-stat-tile__val">{{ counts.rejected }}</strong>
+        </div>
     </div>
 
-    <div class="ebook-manage-summary">
-        <div class="ebook-summary-card">
-            <span>Total Submissions</span>
-            <strong>{{ submissions|length }}</strong>
-        </div>
-        <div class="ebook-summary-card">
-            <span>Pending Review</span>
-            <strong>{{ submissions|selectattr('approval_status', 'equalto', 'Pending')|list|length }}</strong>
-        </div>
-        <div class="ebook-summary-card">
-            <span>Approved</span>
-            <strong>{{ submissions|selectattr('approval_status', 'equalto', 'Approved')|list|length }}</strong>
-        </div>
-        <div class="ebook-summary-card">
-            <span>Rejected</span>
-            <strong>{{ submissions|selectattr('approval_status', 'equalto', 'Rejected')|list|length }}</strong>
-        </div>
-    </div>
+    <section class="eb-filter-bar" aria-label="Search and filter E-Book submissions">
+        <form method="GET" action="{{ url_for('manage_ebooks') }}" class="eb-manage-filter-grid">
+            <div class="eb-filter-field eb-filter-field--search">
+                <label for="manage-search" class="eb-field-label">Search</label>
+                <input type="search"
+                       id="manage-search"
+                       name="search"
+                       class="eb-input"
+                       value="{{ search or '' }}"
+                       placeholder="Search title, author, category, genre, or ISBN...">
+            </div>
 
-    <div class="ebook-submissions-section">
-        <h3>Submitted Digital Books</h3>
+            <div class="eb-filter-field">
+                <label for="manage-approval" class="eb-field-label">Approval</label>
+                <select id="manage-approval" name="approval_status" class="eb-select">
+                    <option value="">All Approval States</option>
+                    <option value="Pending" {% if approval_status == 'Pending' %}selected{% endif %}>Pending</option>
+                    <option value="Approved" {% if approval_status == 'Approved' %}selected{% endif %}>Approved</option>
+                    <option value="Rejected" {% if approval_status == 'Rejected' %}selected{% endif %}>Rejected</option>
+                </select>
+            </div>
 
-        {% if submissions %}
-            <div class="ebook-submission-list">
+            <div class="eb-filter-field">
+                <label for="manage-publish" class="eb-field-label">Publication</label>
+                <select id="manage-publish" name="publish_status" class="eb-select">
+                    <option value="">All Visibility</option>
+                    <option value="published" {% if publish_status == 'published' %}selected{% endif %}>Published</option>
+                    <option value="unpublished" {% if publish_status == 'unpublished' %}selected{% endif %}>Unpublished</option>
+                </select>
+            </div>
 
-                {% for book in submissions %}
-                    <div class="ebook-submission-card">
+            <div class="eb-filter-field">
+                <label for="manage-category" class="eb-field-label">Category</label>
+                <select id="manage-category" name="category" class="eb-select">
+                    <option value="">All Categories</option>
+                    {% for cat in categories %}
+                        <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
 
-                        <div class="ebook-submission-header">
-                            <div>
-                                <h4>{{ book.title }}</h4>
-                                <p>by {{ book.author }}</p>
+            <div class="eb-filter-field">
+                <label for="manage-featured" class="eb-field-label">Featured</label>
+                <select id="manage-featured" name="featured" class="eb-select">
+                    <option value="">All Titles</option>
+                    <option value="featured" {% if featured_filter == 'featured' %}selected{% endif %}>Featured Only</option>
+                    <option value="standard" {% if featured_filter == 'standard' %}selected{% endif %}>Not Featured</option>
+                </select>
+            </div>
+
+            <div class="eb-filter-field eb-filter-field--actions">
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button type="submit" class="eb-btn-primary">Filter</button>
+                    {% if has_active_filters %}
+                        <a href="{{ url_for('manage_ebooks') }}" class="eb-btn-secondary">Clear Filters</a>
+                    {% endif %}
+                </div>
+            </div>
+        </form>
+
+        <div class="eb-filter-status">
+            <span>Showing <strong>{{ submissions|length }}</strong> of <strong>{{ counts.total }}</strong> E-Book{{ '' if counts.total == 1 else 's' }}</span>
+            {% if has_active_filters %}
+                <span class="eb-badge eb-badge--published">Active filters applied</span>
+            {% endif %}
+        </div>
+    </section>
+
+    {% if submissions %}
+
+        <div class="eb-manage-ledger">
+
+            {% for book in submissions %}
+
+                <article class="eb-manage-entry ebook-manage-row">
+
+                    <div class="eb-manage-entry__layout">
+
+                        <div>
+                            <div class="eb-cover-mat eb-cover-mat--compact" style="width: 100px;">
+                                <img src="{{ cover_url_for(book.cover_image) }}"
+                                     alt="Cover of {{ book.title }}"
+                                     loading="lazy"
+                                     onerror="this.onerror=null;this.src='{{ default_cover_url }}';">
                             </div>
-                            <span class="ebook-status status-{{ book.approval_status|lower }}">
-                                {{ book.approval_status }}
-                            </span>
                         </div>
 
-                        <div class="ebook-submission-details">
-                            <div>
-                                <span>Category</span>
-                                <strong>{{ book.category }}</strong>
-                            </div>
-                            <div>
-                                <span>Genre / Tags</span>
-                                <strong>{{ book.genre or 'Not specified' }}</strong>
-                            </div>
-                            <div>
-                                <span>Submission ID</span>
-                                <strong>{{ book.ebook_id }}</strong>
-                            </div>
-                            <div>
-                                <span>Uploaded By</span>
-                                <strong>{{ book.uploaded_by }} ({{ book.uploaded_role }})</strong>
-                            </div>
-                            <div>
-                                <span>Submitted On</span>
-                                <strong>{{ book.uploaded_at }}</strong>
-                            </div>
-                            <div>
-                                <span>File Size</span>
-                                <strong>{{ "%.2f"|format(book.file_size / (1024 * 1024)) }} MB</strong>
-                            </div>
-                        </div>
+                        <div class="eb-manage-entry__body">
+                            <div class="eb-manage-entry__top">
+                                <div>
+                                    <h3 class="eb-book-title" style="font-size: 1.2rem;">{{ book.title }}</h3>
+                                    <p class="eb-author" style="margin-bottom: 0;">By {{ book.author }}</p>
+                                </div>
 
-                        {% if book.rejection_reason %}
-                            <div class="ebook-rejection-reason">
-                                <strong>Rejection Reason:</strong>
-                                <p>{{ book.rejection_reason }}</p>
+                                <div class="eb-manage-badges">
+                                    <span class="eb-badge eb-badge--{{ book.approval_status|lower }}">
+                                        {{ book.approval_status }}
+                                    </span>
+
+                                    {% if book.approval_status == 'Approved' %}
+                                        <span class="eb-badge {{ 'eb-badge--published' if book.is_published else 'eb-badge--unpublished' }}">
+                                            {{ 'Published' if book.is_published else 'Unpublished' }}
+                                        </span>
+                                        {% if book.is_featured %}
+                                            <span class="eb-badge eb-badge--featured">Featured</span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="eb-badge eb-badge--neutral">Not Published</span>
+                                    {% endif %}
+
+                                    <span class="eb-badge {{ 'eb-badge--allowed' if book.download_allowed else 'eb-badge--neutral' }}">
+                                        {{ 'Downloadable' if book.download_allowed else 'Online Only' }}
+                                    </span>
+                                </div>
                             </div>
-                        {% endif %}
 
-                        {% if book.approval_status == 'Pending' %}
-                            <div class="ebook-review-actions">
-                                <h5>Review Submission</h5>
+                            <div class="eb-meta-kv-grid">
+                                <span><strong>Category:</strong> {{ book.category }}</span>
+                                <span><strong>Genre:</strong> {{ book.genre or 'General' }}</span>
+                                <span><strong>Language:</strong> {{ book.language or 'English' }}</span>
+                                {% if book.publication_year %}
+                                    <span><strong>Year:</strong> {{ book.publication_year }}</span>
+                                {% endif %}
+                                {% if book.isbn %}
+                                    <span><strong>ISBN:</strong> {{ book.isbn }}</span>
+                                {% endif %}
+                                <span><strong>Pages:</strong> {{ book.page_count or 0 }}</span>
+                                <span><strong>File Size:</strong> {{ (book.file_size / (1024 * 1024))|round(2) }} MB</span>
+                                <span><strong>Uploaded By:</strong> {{ book.uploaded_by }} ({{ book.uploaded_role }})</span>
+                                <span><strong>Uploaded:</strong> {{ book.uploaded_at[:10] }}</span>
+                            </div>
 
-                                <form method="POST" action="{{ url_for('manage_ebooks') }}">
+                            {% if book.description %}
+                                <p class="eb-prose" style="margin: 0; font-size: 0.875rem;">
+                                    {{ book.description[:220] }}{% if book.description|length > 220 %}...{% endif %}
+                                </p>
+                            {% endif %}
+
+                            <div class="eb-manage-actions">
+                                <a href="{{ url_for('edit_ebook', ebook_id=book.ebook_id) }}" class="eb-btn-secondary">
+                                    Edit Metadata &amp; Cover
+                                </a>
+
+                                {% if book.approval_status == 'Approved' %}
+                                    <form method="POST" action="{{ url_for('manage_ebook_publish') }}" class="eb-inline-form">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <input type="hidden" name="ebook_id" value="{{ book.ebook_id }}">
+                                        <input type="hidden" name="is_published" value="{{ '0' if book.is_published else '1' }}">
+                                        <input type="hidden" name="filter_search" value="{{ search or '' }}">
+                                        <input type="hidden" name="filter_approval_status" value="{{ approval_status or '' }}">
+                                        <input type="hidden" name="filter_publish_status" value="{{ publish_status or '' }}">
+                                        <input type="hidden" name="filter_category" value="{{ selected_category or '' }}">
+                                        <input type="hidden" name="filter_featured" value="{{ featured_filter or '' }}">
+                                        <button type="submit" class="{{ 'eb-btn-secondary' if book.is_published else 'eb-btn-primary' }}">
+                                            {{ 'Unpublish' if book.is_published else 'Publish to Catalogue' }}
+                                        </button>
+                                    </form>
+
+                                    <form method="POST" action="{{ url_for('manage_ebook_featured') }}" class="eb-inline-form">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <input type="hidden" name="ebook_id" value="{{ book.ebook_id }}">
+                                        <input type="hidden" name="is_featured" value="{{ '0' if book.is_featured else '1' }}">
+                                        <input type="hidden" name="filter_search" value="{{ search or '' }}">
+                                        <input type="hidden" name="filter_approval_status" value="{{ approval_status or '' }}">
+                                        <input type="hidden" name="filter_publish_status" value="{{ publish_status or '' }}">
+                                        <input type="hidden" name="filter_category" value="{{ selected_category or '' }}">
+                                        <input type="hidden" name="filter_featured" value="{{ featured_filter or '' }}">
+                                        <button type="submit" class="eb-btn-editorial {{ 'is-active' if book.is_featured else '' }}">
+                                            {{ 'Remove Featured' if book.is_featured else 'Mark Featured' }}
+                                        </button>
+                                    </form>
+
+                                    <form method="POST" action="{{ url_for('manage_ebook_download') }}" class="eb-inline-form">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                        <input type="hidden" name="ebook_id" value="{{ book.ebook_id }}">
+                                        <input type="hidden" name="download_allowed" value="{{ '0' if book.download_allowed else '1' }}">
+                                        <button type="submit" class="eb-btn-secondary">
+                                            {{ 'Disable Downloads' if book.download_allowed else 'Enable Downloads' }}
+                                        </button>
+                                    </form>
+
+                                    {% if book.is_published %}
+                                        <a href="{{ url_for('ebook_detail', ebook_id=book.ebook_id) }}" class="eb-back-link" style="padding: 6px 8px;">
+                                            View Catalogue Page
+                                        </a>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+
+                            {% if book.approval_status == 'Pending' %}
+                                <form method="POST" action="{{ url_for('manage_ebooks') }}" class="eb-review-panel">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                                     <input type="hidden" name="ebook_id" value="{{ book.ebook_id }}">
+                                    <input type="hidden" name="filter_search" value="{{ search or '' }}">
+                                    <input type="hidden" name="filter_approval_status" value="{{ approval_status or '' }}">
+                                    <input type="hidden" name="filter_publish_status" value="{{ publish_status or '' }}">
+                                    <input type="hidden" name="filter_category" value="{{ selected_category or '' }}">
+                                    <input type="hidden" name="filter_featured" value="{{ featured_filter or '' }}">
 
-                                    <div class="form-group">
-                                        <label for="reason-{{ loop.index }}">Rejection Reason (required only when rejecting)</label>
-                                        <textarea id="reason-{{ loop.index }}"
-                                                  name="rejection_reason"
-                                                  rows="3"
-                                                  maxlength="500"
-                                                  placeholder="Explain why this submission should be rejected, if applicable."></textarea>
+                                    <label class="eb-checkbox-pill" style="align-self: flex-start;">
+                                        <input type="checkbox" name="download_allowed" value="1">
+                                        <span>Allow authenticated members to download this PDF</span>
+                                    </label>
+
+                                    <div class="eb-form-group">
+                                        <label for="reason-{{ book.ebook_id }}" class="eb-field-label">Rejection Reason (required only when rejecting)</label>
+                                        <input type="text"
+                                               id="reason-{{ book.ebook_id }}"
+                                               name="rejection_reason"
+                                               class="eb-input"
+                                               maxlength="500"
+                                               placeholder="Enter reason if rejecting">
                                     </div>
 
-                                    <div class="form-group">
-                                        <label>
-                                            <input type="checkbox"
-                                                   name="download_allowed"
-                                                   value="1">
-                                            Allow members to download this E-Book
-                                        </label>
-                                        <small>
-                                            If unchecked, members can read online but cannot download.
-                                        </small>
-                                    </div>
-
-                                    <div class="ebook-review-buttons">
-                                        <button type="submit"
-                                                name="decision"
-                                                value="Approved"
-                                                class="ebook-approve-button">
-                                            ✓ Approve E-Book
+                                    <div class="eb-review-panel__buttons">
+                                        <button type="submit" name="decision" value="Approved" class="eb-btn-primary">
+                                            Approve E-Book
                                         </button>
 
-                                        <button type="submit"
-                                                name="decision"
-                                                value="Rejected"
-                                                class="ebook-reject-button"
-                                                onclick="return confirm('Are you sure you want to reject this E-Book?');">
-                                            ✕ Reject E-Book
+                                        <button type="submit" name="decision" value="Rejected" class="eb-btn-danger">
+                                            Reject E-Book
                                         </button>
                                     </div>
                                 </form>
-                            </div>
-                        {% else %}
-                            <div class="ebook-reviewed-notice">
-                                This submission has already been reviewed.
-                            </div>
 
-                            {% if book.approval_status == 'Approved' %}
-                                <form method="POST"
-                                      action="{{ url_for('manage_ebook_download') }}"
-                                      class="ebook-download-permission-form">
-
-                                    <input type="hidden"
-                                           name="csrf_token"
-                                           value="{{ csrf_token }}">
-
-                                    <input type="hidden"
-                                           name="ebook_id"
-                                           value="{{ book.ebook_id }}">
-
-                                    {% if book.download_allowed %}
-                                        <input type="hidden"
-                                               name="download_allowed"
-                                               value="0">
-                                        <button type="submit"
-                                                class="ebook-reject-button">
-                                            Disable Downloads
-                                        </button>
-                                        <span>Downloads currently enabled</span>
-                                    {% else %}
-                                        <input type="hidden"
-                                               name="download_allowed"
-                                               value="1">
-                                        <button type="submit"
-                                                class="ebook-approve-button">
-                                            Enable Downloads
-                                        </button>
-                                        <span>Downloads currently disabled</span>
+                            {% elif book.approval_status == 'Rejected' %}
+                                <div class="eb-callout eb-callout--burgundy">
+                                    {% if book.rejection_reason %}
+                                        <p style="margin: 0 0 4px;"><strong>Rejection Reason:</strong> {{ book.rejection_reason }}</p>
                                     {% endif %}
-                                </form>
+                                    <p class="eb-meta-text" style="margin: 0;">Rejected books cannot be published or marked as featured.</p>
+                                </div>
                             {% endif %}
-                        {% endif %}
+                        </div>
 
                     </div>
-                {% endfor %}
 
-            </div>
-        {% else %}
-            <div class="ebook-empty-state">
-                <div class="ebook-empty-icon">📚</div>
-                <h3>No E-Book Submissions Yet</h3>
-                <p>New digital book submissions will appear here when Librarians or Admins upload them.</p>
-            </div>
-        {% endif %}
-    </div>
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <div class="eb-empty-state">
+            {% if has_active_filters %}
+                <h3>No matching E-Books found</h3>
+                <p>No submissions match the selected search or filter criteria.</p>
+                <a href="{{ url_for('manage_ebooks') }}" class="eb-btn-primary">Clear All Filters</a>
+            {% else %}
+                <h3>No E-Book submissions yet</h3>
+                <p>Books uploaded by Admin or Librarians will appear here for review and catalogue management.</p>
+                <a href="{{ url_for('upload_ebook') }}" class="eb-btn-primary">Upload First E-Book</a>
+            {% endif %}
+        </div>
+
+    {% endif %}
 
 </div>
 

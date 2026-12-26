@@ -1,4 +1,13 @@
+# Local database files and secrets
+*.db
+Database/
+Backups/
+.secret_key
+.env
 
-# Local database files
-Database/*.db
-Database/Backups/*.db
+# Python caches and environments
+__pycache__/
+*.py[cod]
+*.bak
+.venv/
+venv/

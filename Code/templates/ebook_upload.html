@@ -1,4 +1,4 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 
 {% block title %}Upload E-Book | Smart Library{% endblock %}
 {% block heading %}Upload Digital Book{% endblock %}
@@ -10,8 +10,8 @@
     <div class="ebook-page-intro">
         <h2>Add a New E-Book</h2>
         <p>
-            Submit a digital book to the library catalogue.
-            Your submission will remain private until approved by an Admin.
+            Submit a PDF digital book with metadata and an optional cover image.
+            Submissions remain private until approved by an Admin.
         </p>
     </div>
 
@@ -30,6 +30,7 @@
                     <label for="title">Book Title *</label>
                     <input type="text" id="title" name="title"
                            maxlength="200" required
+                           value="{{ form_data.get('title', '') if form_data else '' }}"
                            placeholder="Enter book title">
                 </div>
 
@@ -37,42 +38,35 @@
                     <label for="author">Author *</label>
                     <input type="text" id="author" name="author"
                            maxlength="150" required
+                           value="{{ form_data.get('author', '') if form_data else '' }}"
                            placeholder="Enter author name">
                 </div>
 
                 <div class="form-group">
                     <label for="category">Category *</label>
+                    {% set selected_cat = form_data.get('category', '') if form_data else '' %}
                     <select id="category" name="category" required>
                         <option value="">Select category</option>
-                        <option value="Academic">Academic</option>
-                        <option value="Technology">Technology</option>
-                        <option value="Fiction">Fiction</option>
-                        <option value="Mystery">Mystery</option>
-                        <option value="Romance">Romance</option>
-                        <option value="Fantasy">Fantasy</option>
-                        <option value="Self-Development">Self-Development</option>
-                        <option value="Motivation">Motivation</option>
-                        <option value="Biography">Biography</option>
-                        <option value="Autobiography">Autobiography</option>
-                        <option value="Psychology">Psychology</option>
-                        <option value="Finance">Finance</option>
-                        <option value="Science">Science</option>
-                        <option value="Business">Business</option>
-                        <option value="Other">Other</option>
+                        {% for cat in ['Academic', 'Technology', 'Fiction', 'Mystery', 'Romance', 'Fantasy', 'Self-Development', 'Motivation', 'Biography', 'Autobiography', 'Psychology', 'Finance', 'Science', 'Business', 'Other'] %}
+                            <option value="{{ cat }}" {% if selected_cat == cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
                     </select>
                 </div>
 
                 <div class="form-group">
                     <label for="genre">Genre / Tags</label>
                     <input type="text" id="genre" name="genre"
-                           maxlength="150"
-                           placeholder="e.g. Data Science, Thriller, Productivity">
+                           maxlength="80"
+                           value="{{ form_data.get('genre', '') if form_data else '' }}"
+                           placeholder="e.g. Data Science, Thriller (max 80 chars)">
+                    <small>Comma-separated tags, maximum 80 characters.</small>
                 </div>
 
                 <div class="form-group">
                     <label for="publisher">Publisher</label>
                     <input type="text" id="publisher" name="publisher"
                            maxlength="150"
+                           value="{{ form_data.get('publisher', '') if form_data else '' }}"
                            placeholder="Enter publisher">
                 </div>
 
@@ -81,19 +75,22 @@
                     <input type="number" id="publication_year"
                            name="publication_year"
                            min="1000" max="2100"
+                           value="{{ form_data.get('publication_year', '') if form_data else '' }}"
                            placeholder="e.g. 2024">
                 </div>
 
                 <div class="form-group">
                     <label for="language">Language</label>
                     <input type="text" id="language" name="language"
-                           maxlength="50" value="English">
+                           maxlength="50"
+                           value="{{ form_data.get('language', 'English') if form_data else 'English' }}">
                 </div>
 
                 <div class="form-group">
                     <label for="isbn">ISBN</label>
                     <input type="text" id="isbn" name="isbn"
                            maxlength="30"
+                           value="{{ form_data.get('isbn', '') if form_data else '' }}"
                            placeholder="Enter ISBN if available">
                 </div>
 
@@ -103,7 +100,35 @@
                 <label for="description">Book Description</label>
                 <textarea id="description" name="description"
                           rows="5" maxlength="2000"
-                          placeholder="Write a short description of the book..."></textarea>
+                          placeholder="Write a short description of the book...">{{ form_data.get('description', '') if form_data else '' }}</textarea>
+            </div>
+        </div>
+
+        <div class="ebook-form-section">
+            <h3>Cover Image (Optional)</h3>
+
+            <div class="ebook-cover-upload-grid">
+                <div>
+                    <div class="form-group">
+                        <label for="cover_image">Upload Cover Image (JPG, PNG, WebP)</label>
+                        <input type="file" id="cover_image"
+                               name="cover_image"
+                               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                        <small id="ebook-cover-status">Optional. Maximum size: 5 MB. Default cover will be used if left blank.</small>
+                    </div>
+
+                    <label class="ebook-auto-cover-toggle">
+                        <input type="checkbox" name="auto_fetch_cover" value="1">
+                        <span>Try automatic ISBN/title cover lookup if no cover file is uploaded</span>
+                    </label>
+                </div>
+
+                <div class="ebook-cover-preview-card">
+                    <img id="ebook-cover-preview"
+                         src="{{ default_cover_url }}"
+                         alt="Selected book cover preview">
+                    <span id="ebook-cover-preview-label">Default Cover</span>
+                </div>
             </div>
         </div>
 
@@ -113,10 +138,10 @@
             <div class="ebook-file-info">
                 <strong>PDF upload requirements</strong>
                 <ul>
-                    <li>Only PDF files are accepted.</li>
+                    <li>Only valid PDF files are accepted.</li>
                     <li>Maximum file size: 25 MB.</li>
                     <li>Upload only books you own or are authorised to distribute.</li>
-                    <li>The file will be stored securely outside the public website folder.</li>
+                    <li>Files are stored securely outside the public static directory.</li>
                 </ul>
             </div>
 
@@ -133,9 +158,7 @@
         <div class="ebook-approval-notice">
             <strong>Admin Approval Required</strong>
             <p>
-                Your submission will have Pending status.
-                It will become visible in the E-Book Library only after
-                an Admin approves it.
+                New submissions enter Pending status and appear in the E-Book Catalogue once an Admin approves them.
             </p>
         </div>
 
@@ -154,24 +177,82 @@
 </div>
 
 <script>
-document.getElementById("ebook_file").addEventListener("change", function () {
-    const file = this.files[0];
-    const display = document.getElementById("ebook-file-name");
-
-    if (!file) {
-        display.textContent = "No file selected.";
-        return;
+(function () {
+    const pdfInput = document.getElementById("ebook_file");
+    const pdfDisplay = document.getElementById("ebook-file-name");
+    if (pdfInput && pdfDisplay) {
+        pdfInput.addEventListener("change", function () {
+            const file = this.files[0];
+            if (!file) {
+                pdfDisplay.textContent = "No file selected.";
+                pdfDisplay.classList.remove("ebook-validation-error");
+                return;
+            }
+            const sizeMB = file.size / (1024 * 1024);
+            let msg = file.name + " (" + sizeMB.toFixed(2) + " MB)";
+            const isPdf = file.name.toLowerCase().endsWith(".pdf");
+            if (!isPdf) {
+                msg += " — Only .pdf files are allowed.";
+                pdfDisplay.classList.add("ebook-validation-error");
+            } else if (sizeMB > 25) {
+                msg += " — File exceeds the 25 MB limit.";
+                pdfDisplay.classList.add("ebook-validation-error");
+            } else {
+                pdfDisplay.classList.remove("ebook-validation-error");
+            }
+            pdfDisplay.textContent = msg;
+        });
     }
 
-    const sizeMB = file.size / (1024 * 1024);
+    const coverInput = document.getElementById("cover_image");
+    const coverStatus = document.getElementById("ebook-cover-status");
+    const coverPreview = document.getElementById("ebook-cover-preview");
+    const coverLabel = document.getElementById("ebook-cover-preview-label");
+    const defaultSrc = "{{ default_cover_url }}";
+    let objectUrl = null;
 
-    display.textContent =
-        file.name + " (" + sizeMB.toFixed(2) + " MB)";
+    if (coverInput && coverStatus && coverPreview && coverLabel) {
+        coverInput.addEventListener("change", function () {
+            if (objectUrl) {
+                URL.revokeObjectURL(objectUrl);
+                objectUrl = null;
+            }
+            const file = this.files[0];
+            if (!file) {
+                coverPreview.src = defaultSrc;
+                coverLabel.textContent = "Default Cover";
+                coverStatus.textContent = "Optional. Maximum size: 5 MB. Default cover will be used if left blank.";
+                coverStatus.classList.remove("ebook-validation-error");
+                return;
+            }
 
-    if (sizeMB > 25) {
-        display.textContent += " — File exceeds the 25 MB limit.";
+            const lower = file.name.toLowerCase();
+            const validExt = /\.(jpg|jpeg|png|webp)$/.test(lower);
+            const sizeMB = file.size / (1024 * 1024);
+
+            if (!validExt) {
+                coverPreview.src = defaultSrc;
+                coverLabel.textContent = "Invalid Image";
+                coverStatus.textContent = "Unsupported format. Allowed: JPG, JPEG, PNG, WebP.";
+                coverStatus.classList.add("ebook-validation-error");
+                return;
+            }
+            if (sizeMB > 5) {
+                coverPreview.src = defaultSrc;
+                coverLabel.textContent = "File Too Large";
+                coverStatus.textContent = file.name + " (" + sizeMB.toFixed(2) + " MB) exceeds the 5 MB limit.";
+                coverStatus.classList.add("ebook-validation-error");
+                return;
+            }
+
+            objectUrl = URL.createObjectURL(file);
+            coverPreview.src = objectUrl;
+            coverLabel.textContent = "Selected Cover Preview";
+            coverStatus.textContent = file.name + " (" + sizeMB.toFixed(2) + " MB) ready for upload.";
+            coverStatus.classList.remove("ebook-validation-error");
+        });
     }
-});
+})();
 </script>
 
 {% endblock %}

@@ -1,0 +1,103 @@
+{% extends "bookloop_base.html" %}
+{% block title %}My BookLoop Transactions{% endblock %}
+{% block content %}
+<div class="bl-page-head">
+    <div>
+        <h2>My Transactions &amp; Handover Confirmation</h2>
+        <p>Track offline sales and book exchanges. Both participants must confirm handover before completion.</p>
+    </div>
+    <a class="bl-btn bl-btn-outline" href="{{ url_for('bookloop_marketplace') }}">Browse Marketplace</a>
+</div>
+
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+    <nav class="bl-pills" aria-label="Transaction status filter" style="margin-bottom:0;">
+        <a class="bl-pill {{ 'active' if status_filter == 'All' else '' }}" href="{{ url_for('bookloop_transactions', status='All', q=search_q) }}">All ({{ all_count }})</a>
+        <a class="bl-pill {{ 'active' if status_filter == 'Active' else '' }}" href="{{ url_for('bookloop_transactions', status='Active', q=search_q) }}">In Progress</a>
+        <a class="bl-pill {{ 'active' if status_filter == 'Completed' else '' }}" href="{{ url_for('bookloop_transactions', status='Completed', q=search_q) }}">Completed</a>
+        <a class="bl-pill {{ 'active' if status_filter == 'Cancelled' else '' }}" href="{{ url_for('bookloop_transactions', status='Cancelled', q=search_q) }}">Cancelled</a>
+    </nav>
+
+    <form method="GET" action="{{ url_for('bookloop_transactions') }}" style="display:flex;gap:8px;align-items:center;">
+        <input type="hidden" name="status" value="{{ status_filter }}">
+        <input type="text" name="q" value="{{ search_q }}" placeholder="Search transaction or book..." style="padding:7px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;">
+        <button class="bl-btn bl-btn-outline bl-btn-sm" type="submit">Search</button>
+    </form>
+</div>
+
+<div class="bl-notice">
+    BookLoop never collects financial payments. Confirming physical handover confirms offline receipt or swap completion between members.
+</div>
+
+{% if transactions %}
+<div class="bl-panel bl-table-wrap">
+    <table class="bl-table">
+        <thead>
+            <tr>
+                <th>Transaction ID</th>
+                <th>Book</th>
+                <th>Type &amp; Amount</th>
+                <th>Participants</th>
+                <th>Date</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for tx in transactions %}
+            <tr>
+                <td><strong>{{ tx.transaction_id }}</strong></td>
+                <td>
+                    <div style="display:flex;gap:10px;align-items:center;">
+                        <img class="bl-cover-sm" src="{{ cover_url_for(tx.listing_cover) }}"
+                             onerror="this.onerror=null;this.src='{{ default_cover_url }}';" alt="{{ tx.listing_title }}">
+                        <div>
+                            <div style="font-weight:700;">{{ tx.listing_title }}</div>
+                            {% if tx.offered_title %}
+                            <div style="font-size:12px;color:#0f766e;">Swap: {{ tx.offered_title }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <span class="bl-badge badge-{{ 'sale' if tx.transaction_type == 'Purchase' else 'exchange' }}">{{ tx.transaction_type }}</span>
+                    <div style="font-size:12px;font-weight:700;color:#0f172a;margin-top:4px;">
+                        {{ 'Swap' if tx.transaction_type == 'Exchange' else '₹' ~ '%.2f'|format(tx.agreed_price) }}
+                    </div>
+                </td>
+                <td style="font-size:12px;">
+                    <div>Seller: <a href="{{ url_for('bookloop_trust_profile', member_id=tx.seller_owner_id) }}" style="color:#0f766e;font-weight:600;">{{ tx.seller_name }}</a></div>
+                    <div>Buyer: <a href="{{ url_for('bookloop_trust_profile', member_id=tx.buyer_requester_id) }}" style="color:#0f766e;font-weight:600;">{{ tx.buyer_name }}</a></div>
+                </td>
+                <td style="font-size:12px;color:#475569;">
+                    <div>{{ tx.created_at[:10] }}</div>
+                    {% if tx.completed_at %}
+                    <div style="color:#166534;">Done: {{ tx.completed_at[:10] }}</div>
+                    {% endif %}
+                </td>
+                <td>
+                    {% set badge_cls = 'completed' if tx.status == 'Completed' else ('cancelled' if tx.status in ('Cancelled', 'Rejected') else ('awaiting' if 'Awaiting' in tx.status else 'accepted')) %}
+                    <span class="bl-badge badge-{{ badge_cls }}">{{ tx.status }}</span>
+                    <div style="font-size:11px;color:#64748b;margin-top:4px;">
+                        Seller: {{ '✓' if tx.seller_confirmed else 'Pending' }} &bull; Buyer: {{ '✓' if tx.buyer_confirmed else 'Pending' }}
+                    </div>
+                </td>
+                <td>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <a class="bl-btn bl-btn-outline bl-btn-sm" href="{{ url_for('bookloop_transaction_detail', transaction_id=tx.transaction_id) }}">Details</a>
+                        {% if tx.status in ('Accepted', 'Awaiting Buyer Confirmation', 'Awaiting Seller Confirmation') and not tx.user_confirmed %}
+                        <form method="POST" action="{{ url_for('bookloop_confirm_transaction', transaction_id=tx.transaction_id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="bl-btn bl-btn-primary bl-btn-sm" type="submit">Confirm Handover</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="bl-panel bl-empty">No BookLoop transactions found for this view.</div>
+{% endif %}
+{% endblock %}

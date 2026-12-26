@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}{{ book.title }} | E-Book Details{% endblock %}
+{% block heading %}E-Book Details{% endblock %}
+
+{% block extra_head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ebook_editorial.css') }}">
+{% endblock %}
+
+{% block content %}
+
+{% set back_url = url_for(
+    'ebook_library',
+    search=filter_params.search or None,
+    category=filter_params.category or None,
+    download=filter_params.download or None,
+    featured=filter_params.featured or None,
+    sort=filter_params.sort or None
+) %}
+
+<div class="ebook-detail-page eb-editorial">
+
+    <div class="eb-breadcrumb">
+        <a href="{{ back_url }}" class="eb-back-link">&larr; Back to E-Book Catalogue</a>
+    </div>
+
+    <div class="eb-detail-spread">
+        <aside class="eb-detail-rail">
+            <div class="eb-cover-mat eb-cover-mat--framed">
+                <img src="{{ cover_url_for(book.cover_image) }}"
+                     alt="Cover of {{ book.title }}"
+                     onerror="this.onerror=null;this.src='{{ default_cover_url }}';">
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                <span class="eb-badge eb-badge--neutral">{{ book.category }}</span>
+                {% if book.is_featured %}
+                    <span class="eb-badge eb-badge--featured">Featured</span>
+                {% endif %}
+                <span class="eb-badge {{ 'eb-badge--allowed' if book.download_allowed else 'eb-badge--restricted' }}">
+                    {% if book.download_allowed %}Download Permitted{% else %}Online Reading Only{% endif %}
+                </span>
+            </div>
+
+            <form method="POST"
+                  action="{{ url_for('toggle_ebook_shelf', ebook_id=book.ebook_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="next_view" value="detail">
+                {% if filter_params.search %}<input type="hidden" name="search" value="{{ filter_params.search }}">{% endif %}
+                {% if filter_params.category %}<input type="hidden" name="category" value="{{ filter_params.category }}">{% endif %}
+                {% if filter_params.download %}<input type="hidden" name="download" value="{{ filter_params.download }}">{% endif %}
+                {% if filter_params.featured %}<input type="hidden" name="featured" value="{{ filter_params.featured }}">{% endif %}
+                {% if filter_params.sort %}<input type="hidden" name="sort" value="{{ filter_params.sort }}">{% endif %}
+                <button type="submit"
+                        class="eb-btn-editorial {{ 'is-active' if book.is_saved else '' }}"
+                        aria-pressed="{{ 'true' if book.is_saved else 'false' }}">
+                    {% if book.is_saved %}Remove from Bookshelf{% else %}Save to Bookshelf{% endif %}
+                </button>
+            </form>
+        </aside>
+
+        <section class="eb-detail-main">
+            <div>
+                <span class="eb-eyebrow">DIGITAL EDITION</span>
+                <h2 class="eb-detail-heading">{{ book.title }}</h2>
+                <p class="eb-author" style="font-size: 0.96rem; margin-bottom: 10px;">By {{ book.author }}</p>
+
+                {% if book.genre %}
+                    <div class="eb-tag-list">
+                        {% for tag in book.genre.split(',') %}
+                            {% if tag.strip() %}
+                                <span class="eb-tag-chip">{{ tag.strip() }}</span>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+
+            {% if book.reading_progress %}
+                {% set pct = [book.reading_progress.completion_percentage|float, 100]|min %}
+                <div class="eb-progress-panel">
+                    <div class="eb-progress-panel__row">
+                        <span>Your Reading Progress</span>
+                        <span>Page {{ book.reading_progress.current_page }}{% if book.page_count %} of {{ book.page_count }}{% endif %} ({{ pct|round(0)|int }}%)</span>
+                    </div>
+                    <div class="eb-progress-track">
+                        <div class="eb-progress-fill {{ 'is-complete' if pct >= 100 else '' }}" style="width: {{ pct }}%;"></div>
+                    </div>
+                </div>
+            {% endif %}
+
+            <div>
+                <h3 class="eb-section-heading" style="font-size: 1.15rem; margin-bottom: 6px;">About This Book</h3>
+                <p class="eb-prose" style="margin: 0;">
+                    {% if book.description %}
+                        {{ book.description }}
+                    {% else %}
+                        No editorial synopsis has been added yet for this digital edition.
+                    {% endif %}
+                </p>
+            </div>
+
+            <dl class="eb-spec-grid">
+                <div>
+                    <dt>Category</dt>
+                    <dd>{{ book.category }}</dd>
+                </div>
+                <div>
+                    <dt>Language</dt>
+                    <dd>{{ book.language or 'English' }}</dd>
+                </div>
+                {% if book.publisher %}
+                <div>
+                    <dt>Publisher</dt>
+                    <dd>{{ book.publisher }}</dd>
+                </div>
+                {% endif %}
+                {% if book.publication_year %}
+                <div>
+                    <dt>Publication Year</dt>
+                    <dd>{{ book.publication_year }}</dd>
+                </div>
+                {% endif %}
+                {% if book.isbn %}
+                <div>
+                    <dt>ISBN</dt>
+                    <dd>{{ book.isbn }}</dd>
+                </div>
+                {% endif %}
+                {% if book.page_count and book.page_count > 0 %}
+                <div>
+                    <dt>Pages</dt>
+                    <dd>{{ book.page_count }}</dd>
+                </div>
+                {% endif %}
+                {% if book.file_size %}
+                <div>
+                    <dt>File Size</dt>
+                    <dd>
+                        {% if book.file_size < 102400 %}
+                            {{ (book.file_size / 1024)|round(1) }} KB (PDF)
+                        {% else %}
+                            {{ "%.2f"|format(book.file_size / (1024 * 1024)) }} MB (PDF)
+                        {% endif %}
+                    </dd>
+                </div>
+                {% endif %}
+                <div>
+                    <dt>Download Access</dt>
+                    <dd>{% if book.download_allowed %}Permitted{% else %}Disabled by Library{% endif %}</dd>
+                </div>
+            </dl>
+
+            <div class="eb-detail-actions">
+                <a href="{{ url_for('read_ebook', ebook_id=book.ebook_id) }}" class="eb-btn-primary">
+                    {% if book.reading_progress %}Resume Reading (Page {{ book.reading_progress.current_page }}){% else %}Read Book{% endif %}
+                </a>
+
+                {% if book.download_allowed %}
+                    <a href="{{ url_for('download_ebook', ebook_id=book.ebook_id) }}" class="eb-btn-secondary">
+                        Download PDF
+                    </a>
+                {% else %}
+                    <span class="eb-download-note">Downloads are disabled for this title</span>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "emails/email_base.html" %}
+
+{% block header_title %}Fine Payment Confirmation{% endblock %}
+
+{% block email_body %}
+<p style="margin:0 0 16px;">Hello <strong>{{ member_name }}</strong>,</p>
+<p style="margin:0 0 18px;">
+    Thank you! We have received your library fine payment. Here are your receipt details:
+</p>
+
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;margin:0 0 20px;">
+    <tr>
+        <td style="padding:16px 20px;font-size:14px;">
+            <p style="margin:0 0 8px;"><strong>Book Title:</strong> {{ book_title }}</p>
+            <p style="margin:0 0 8px;"><strong>Transaction ID:</strong> #{{ transaction_id }}</p>
+            <p style="margin:0 0 8px;"><strong>Amount Paid:</strong> <span style="color:#047857;font-weight:700;">Rs. {{ "%.2f"|format(amount_paid) }}</span></p>
+            <p style="margin:0 0 8px;"><strong>Payment Method:</strong> {{ payment_method }}</p>
+            <p style="margin:0;"><strong>Remaining Balance:</strong> Rs. {{ "%.2f"|format(remaining_amount) }}</p>
+        </td>
+    </tr>
+</table>
+
+<p style="margin:0;">You can also view your updated fine history anytime in the Member Portal.</p>
+{% endblock %}

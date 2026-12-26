@@ -1,0 +1,200 @@
+{% extends "bookloop_base.html" %}
+{% block title %}Smart Exchange Matches{% endblock %}
+{% block content %}
+<div class="bl-page-head">
+    <div>
+        <h2>Smart Two-Way Exchange Matches</h2>
+        <p>Transparent deterministic rule-based matching using active Exchange books, ISBNs, titles, authors, categories, and your Wanted list.</p>
+    </div>
+    <a class="bl-btn bl-btn-navy" href="{{ url_for('bookloop_exchange') }}">+ Open Exchange Studio</a>
+</div>
+
+<div class="bl-notice">
+    <strong>Transparent Rule-Based Matching (Not AI/ML):</strong> Matches are computed strictly from real database records (your active <strong>Exchange / Both</strong> books paired against other members' books and explicit Wanted entries). No scores or compatibility claims are fabricated.
+</div>
+
+<div class="bl-two-col">
+    <div>
+        <div class="bl-panel">
+            <h3 style="margin-top:0;color:#101d40;">Potential Two-Way Exchange Matches ({{ matches|length }})</h3>
+            {% if matches %}
+                <div style="display:grid;gap:16px;">
+                {% for match in matches %}
+                    <div style="border:1px solid #e2e8f0;border-radius:15px;padding:16px;background:#ffffff;display:grid;gap:12px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                <span class="bl-badge badge-exchange">{{ match.match_tier }}</span>
+                                <span class="bl-badge badge-active">{{ match.listing_status }}</span>
+                            </div>
+                            <span style="font-size:12px;color:#475569;">
+                                Partner: <a href="{{ url_for('bookloop_trust_profile', member_id=match.partner_member_id) }}" style="color:#0f766e;font-weight:700;">{{ match.partner_name }}</a>
+                            </span>
+                        </div>
+
+                        <div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center;background:#f8fafc;border-radius:12px;padding:12px;">
+                            <div style="display:flex;gap:10px;align-items:center;min-width:0;">
+                                <img class="bl-cover-sm" src="{{ cover_url_for(match.your_offered_listing.cover_image) }}"
+                                     onerror="this.onerror=null;this.src='{{ default_cover_url }}';" alt="{{ match.your_offered_listing.title }}">
+                                <div style="min-width:0;">
+                                    <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;">You Offer</div>
+                                    <div style="font-weight:700;font-size:14px;">{{ match.your_offered_listing.title }}</div>
+                                    <div style="font-size:12px;color:#64748b;">{{ match.your_offered_listing.condition }}</div>
+                                </div>
+                            </div>
+                            <div style="font-size:22px;font-weight:800;color:#0f766e;" aria-hidden="true">&#8644;</div>
+                            <div style="display:flex;gap:10px;align-items:center;min-width:0;">
+                                <img class="bl-cover-sm" src="{{ cover_url_for(match.matched_listing.cover_image) }}"
+                                     onerror="this.onerror=null;this.src='{{ default_cover_url }}';" alt="{{ match.matched_listing.title }}">
+                                <div style="min-width:0;">
+                                    <div style="font-size:11px;font-weight:700;color:#0f766e;text-transform:uppercase;">You Receive</div>
+                                    <div style="font-weight:700;font-size:14px;">{{ match.matched_listing.title }}</div>
+                                    <div style="font-size:12px;color:#64748b;">{{ match.matched_listing.condition }}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p style="font-size:13px;color:#334155;margin:0;padding:10px 12px;background:#f0fdfa;border-left:3px solid #0f766e;border-radius:8px;">
+                            <strong>Rule Explanation:</strong> {{ match.explanation }}
+                        </p>
+
+                        <div style="display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;">
+                            <a class="bl-btn bl-btn-outline bl-btn-sm" href="{{ url_for('bookloop_listing_detail', listing_id=match.matched_listing.listing_id) }}">View Book</a>
+                            <form method="POST" action="{{ url_for('bookloop_listing_detail', listing_id=match.matched_listing.listing_id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="request_type" value="Exchange">
+                                <input type="hidden" name="offered_listing_id" value="{{ match.your_offered_listing.listing_id }}">
+                                <input type="hidden" name="message" value="Matched via BookLoop Smart Matches: offering '{{ match.your_offered_listing.title }}'.">
+                                <button class="bl-btn bl-btn-primary bl-btn-sm" type="submit">Propose This Exchange</button>
+                            </form>
+                        </div>
+                    </div>
+                {% endfor %}
+                </div>
+            {% else %}
+                <div class="bl-empty">
+                    No two-way matches right now. Publish an active <strong>Exchange</strong> listing and add titles to your Wanted Books list to enable rule-based matching.
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="bl-panel">
+            <h3 style="margin-top:0;color:#101d40;">Recommended Books ({{ recommended_books|length }})</h3>
+            {% if recommended_books %}
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;">
+                {% for rec in recommended_books %}
+                {% set b = rec.listing %}
+                <div style="border:1px solid #e2e8f0;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+                    <div style="display:flex;gap:10px;align-items:center;">
+                        <img class="bl-cover-sm" src="{{ cover_url_for(b.cover_image) }}" onerror="this.onerror=null;this.src='{{ default_cover_url }}';" alt="{{ b.title }}">
+                        <div>
+                            <a href="{{ url_for('bookloop_listing_detail', listing_id=b.listing_id) }}" style="font-weight:700;font-size:14px;color:#0f172a;text-decoration:none;">{{ b.title }}</a>
+                            <div style="font-size:12px;color:#64748b;">{{ b.author }}</div>
+                        </div>
+                    </div>
+                    <p style="margin:0;font-size:12px;color:#475569;background:#f8fafc;padding:6px 8px;border-radius:8px;">{{ rec.explanation }}</p>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
+                        <strong style="color:#0f766e;">{{ 'Swap Only' if b.listing_type == 'Exchange' else '₹' ~ '%.2f'|format(b.price) }}</strong>
+                        <a class="bl-btn bl-btn-outline bl-btn-sm" href="{{ url_for('bookloop_listing_detail', listing_id=b.listing_id) }}">View</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="bl-empty">Add books to your Wanted list to receive recommendations.</div>
+            {% endif %}
+        </div>
+
+        <div class="bl-panel">
+            <h3 style="margin-top:0;color:#101d40;">Books Available for Purchase ({{ purchase_books|length }})</h3>
+            {% if purchase_books %}
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;">
+                {% for rec in purchase_books %}
+                {% set b = rec.listing %}
+                <div style="border:1px solid #e2e8f0;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+                    <div style="display:flex;gap:10px;align-items:center;">
+                        <img class="bl-cover-sm" src="{{ cover_url_for(b.cover_image) }}" onerror="this.onerror=null;this.src='{{ default_cover_url }}';" alt="{{ b.title }}">
+                        <div>
+                            <a href="{{ url_for('bookloop_listing_detail', listing_id=b.listing_id) }}" style="font-weight:700;font-size:14px;color:#0f172a;text-decoration:none;">{{ b.title }}</a>
+                            <div style="font-size:12px;color:#64748b;">{{ b.owner_name }} &bull; {{ b.condition }}</div>
+                        </div>
+                    </div>
+                    <div style="font-size:12px;color:#475569;">{{ rec.explanation }}</div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto;">
+                        <strong style="color:#0f766e;">&#8377;{{ '%.2f'|format(b.price) }}</strong>
+                        <a class="bl-btn bl-btn-navy bl-btn-sm" href="{{ url_for('bookloop_listing_detail', listing_id=b.listing_id) }}">Request Buy</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="bl-empty">No purchase listings from other members right now.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div>
+        <div class="bl-panel">
+            <h3 style="margin-top:0;color:#101d40;">Add to Wanted Books</h3>
+            <form method="POST" action="{{ url_for('bookloop_add_wishlist') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="bl-field" style="margin-bottom:10px;">
+                    <label for="wanted_title">Book Title *</label>
+                    <input id="wanted_title" name="wanted_title" type="text" required maxlength="160" placeholder="e.g. Deep Work">
+                </div>
+                <div class="bl-field" style="margin-bottom:10px;">
+                    <label for="wanted_author">Author (Optional)</label>
+                    <input id="wanted_author" name="wanted_author" type="text" maxlength="120" placeholder="e.g. Cal Newport">
+                </div>
+                <div class="bl-field" style="margin-bottom:10px;">
+                    <label for="wanted_isbn">ISBN (Optional)</label>
+                    <input id="wanted_isbn" name="wanted_isbn" type="text" maxlength="20" placeholder="ISBN">
+                </div>
+                <div class="bl-field" style="margin-bottom:10px;">
+                    <label for="wanted_category">Category</label>
+                    <select id="wanted_category" name="wanted_category">
+                        <option value="">Any Category</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat }}">{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="bl-field" style="margin-bottom:12px;">
+                    <label for="preferred_condition">Minimum Condition</label>
+                    <select id="preferred_condition" name="preferred_condition">
+                        <option value="">Any Condition</option>
+                        {% for cond in conditions %}
+                        <option value="{{ cond }}">{{ cond }} or better</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button class="bl-btn bl-btn-navy" type="submit" style="width:100%;">Add Wanted Book</button>
+            </form>
+        </div>
+
+        <div class="bl-panel">
+            <h3 style="margin-top:0;color:#101d40;">My Wanted Books ({{ wishlist|length }})</h3>
+            {% if wishlist %}
+                <div style="display:grid;gap:10px;">
+                {% for want in wishlist %}
+                    <div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                        <div>
+                            <div style="font-weight:700;font-size:14px;">{{ want.wanted_title }}</div>
+                            <div style="font-size:12px;color:#64748b;">
+                                {{ want.wanted_author or 'Any author' }}
+                                {% if want.preferred_condition %} &bull; Min: {{ want.preferred_condition }}{% endif %}
+                            </div>
+                        </div>
+                        <form method="POST" action="{{ url_for('bookloop_remove_wishlist', wishlist_id=want.wishlist_id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="bl-btn bl-btn-danger bl-btn-sm" type="submit">Remove</button>
+                        </form>
+                    </div>
+                {% endfor %}
+                </div>
+            {% else %}
+                <p style="font-size:13px;color:#64748b;margin:0;">Your wanted list is empty.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

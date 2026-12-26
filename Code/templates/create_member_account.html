@@ -1,4 +1,4 @@
-﻿{% extends "base.html" %}
+{% extends "base.html" %}
 
 {% block title %}Create Member Account - Smart Library{% endblock %}
 
@@ -17,6 +17,7 @@
     <form method="POST"
           action="{{ url_for('create_member_account') }}"
           class="management-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <label for="member_id">Member ID</label>
 

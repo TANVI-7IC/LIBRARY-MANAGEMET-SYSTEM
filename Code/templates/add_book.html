@@ -70,9 +70,18 @@
 
         .message {
             padding: 12px;
-            background: #fce4e4;
             border-radius: 6px;
             margin-bottom: 10px;
+        }
+
+        .success {
+            background: #e2f5e8;
+            color: #17652e;
+        }
+
+        .error {
+            background: #fce4e4;
+            color: #a32121;
         }
     </style>
 </head>
@@ -87,11 +96,12 @@
 
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% for category, message in messages %}
-            <div class="message">{{ message }}</div>
+            <div class="message {{ category }}">{{ message }}</div>
         {% endfor %}
     {% endwith %}
 
-    <form method="POST">
+    <form method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <label>Book ID *</label>
         <input type="text" name="book_id" required maxlength="30">
@@ -117,6 +127,15 @@
 
         <label>Shelf Location</label>
         <input type="text" name="shelf_location" maxlength="100">
+
+        <label>Language</label>
+        <input type="text" name="language" value="English" maxlength="50">
+
+        <label>Upload Cover Image (optional)</label>
+        <input type="file" name="cover_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+        <small style="display:block;color:#64748b;margin-top:5px;">
+            JPG, JPEG, PNG or WebP (max 5 MB). Leave empty to automatically fetch a cover via ISBN, Google Books, or Open Library.
+        </small>
 
         <button type="submit">Add Book</button>
 

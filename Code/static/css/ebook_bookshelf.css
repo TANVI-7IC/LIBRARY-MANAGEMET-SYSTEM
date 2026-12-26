@@ -1,0 +1,317 @@
+/* ==========================================================================
+   Smart Library — Personal Reading Room (Phase 7B.2 Editorial Styles)
+   ========================================================================== */
+
+[hidden] {
+    display: none !important;
+}
+
+.bookshelf-page {
+    max-width: 1220px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* Reading Statistics Strip */
+.bookshelf-stats-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.bookshelf-stat-card {
+    background-color: var(--eb-surface, #FFFFFF);
+    border: 1px solid var(--eb-border, #DFD9CC);
+    border-top: 2px solid var(--eb-border-strong, #C7BFA9);
+    border-radius: var(--eb-radius-md, 10px);
+    padding: 15px 18px;
+}
+
+.bookshelf-stat-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--eb-muted, #5B615A);
+}
+
+.bookshelf-stat-val {
+    margin: 6px 0 3px;
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: var(--eb-ink, #1C2320);
+    font-variant-numeric: tabular-nums;
+}
+
+.bookshelf-stat-note {
+    font-size: 0.78rem;
+    color: var(--eb-muted, #5B615A);
+}
+
+/* Section Filter Tabs (data-shelf-filter hook preserved) */
+.bookshelf-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    background-color: var(--eb-surface, #FFFFFF);
+    border: 1px solid var(--eb-border, #DFD9CC);
+    border-radius: var(--eb-radius-md, 10px);
+    padding: 10px 14px;
+}
+
+.bookshelf-tab-btn {
+    min-height: 38px;
+    padding: 7px 14px;
+    border-radius: var(--eb-radius-sm, 6px);
+    border: 1px solid var(--eb-border, #DFD9CC);
+    background-color: var(--eb-bg, #F7F4EE);
+    color: var(--eb-ink, #1C2320);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.bookshelf-tab-btn:hover {
+    border-color: var(--eb-forest, #1E4D3B);
+    background-color: var(--eb-surface-alt, #EFECE4);
+}
+
+.bookshelf-tab-btn.is-active {
+    background-color: var(--eb-forest, #1E4D3B);
+    border-color: var(--eb-forest, #1E4D3B);
+    color: #FFFFFF;
+}
+
+/* Sections */
+.bookshelf-section {
+    background-color: var(--eb-surface, #FFFFFF);
+    border: 1px solid var(--eb-border, #DFD9CC);
+    border-radius: var(--eb-radius-lg, 14px);
+    padding: 22px 24px;
+}
+
+.bookshelf-section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--eb-border, #DFD9CC);
+}
+
+.bookshelf-section-head h3 {
+    margin: 0 0 4px;
+    font-family: var(--eb-font-serif, "Newsreader", Georgia, serif);
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: var(--eb-ink, #1C2320);
+}
+
+.bookshelf-section-head p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--eb-muted, #5B615A);
+}
+
+.bookshelf-count-badge {
+    padding: 4px 11px;
+    border-radius: 999px;
+    background-color: var(--eb-surface-alt, #EFECE4);
+    border: 1px solid var(--eb-border, #DFD9CC);
+    color: var(--eb-ink, #1C2320);
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Card Grids */
+.bookshelf-card-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.bookshelf-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--eb-border, #DFD9CC);
+    border-radius: var(--eb-radius-md, 10px);
+    overflow: hidden;
+    background-color: var(--eb-surface, #FFFFFF);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.bookshelf-card:hover {
+    border-color: var(--eb-border-strong, #C7BFA9);
+    box-shadow: var(--eb-shadow-card, 0 4px 16px rgba(28, 35, 32, 0.05));
+}
+
+.bookshelf-card-top {
+    display: grid;
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 14px;
+    padding: 16px;
+    flex: 1;
+    align-items: start;
+}
+
+.bookshelf-card-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.bookshelf-card-title {
+    margin: 0;
+    font-family: var(--eb-font-serif, "Newsreader", Georgia, serif);
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.32;
+    color: var(--eb-ink, #1C2320);
+    overflow-wrap: anywhere;
+}
+
+.bookshelf-card-author {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--eb-forest, #1E4D3B);
+}
+
+.bookshelf-card-meta {
+    font-size: 0.78rem;
+    color: var(--eb-muted, #5B615A);
+    font-variant-numeric: tabular-nums;
+}
+
+.bookshelf-progress-wrap {
+    margin-top: 4px;
+}
+
+.bookshelf-progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--eb-ink, #1C2320);
+    margin-bottom: 5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.bookshelf-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 16px;
+    background-color: var(--eb-bg, #F7F4EE);
+    border-top: 1px solid var(--eb-border, #DFD9CC);
+}
+
+.bookshelf-card-actions form {
+    flex: 1 1 auto;
+    display: flex;
+}
+
+.bookshelf-card-actions > a,
+.bookshelf-card-actions form button {
+    flex: 1 1 auto;
+}
+
+/* History & Bookmark Ledger Rows */
+.bookshelf-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.bookshelf-list-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex: 1 1 320px;
+    min-width: 0;
+}
+
+.bookshelf-list-meta {
+    min-width: 0;
+}
+
+.bookshelf-list-meta h4 {
+    margin: 0 0 4px;
+    font-family: var(--eb-font-serif, "Newsreader", Georgia, serif);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--eb-ink, #1C2320);
+    overflow-wrap: anywhere;
+}
+
+.bookshelf-list-meta p {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--eb-muted, #5B615A);
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+}
+
+.bookshelf-bookmark-note {
+    margin-top: 6px !important;
+    padding: 6px 10px;
+    border-left: 3px solid var(--eb-burgundy, #7D2E38);
+    background-color: var(--eb-brass-soft, #FBF4E7);
+    color: var(--eb-ink, #1C2320) !important;
+    border-radius: 0 var(--eb-radius-sm, 6px) var(--eb-radius-sm, 6px) 0;
+}
+
+.bookshelf-list-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.bookshelf-list-right form {
+    margin: 0;
+}
+
+@media (max-width: 1080px) {
+    .bookshelf-card-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .bookshelf-stats-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 720px) {
+    .bookshelf-section {
+        padding: 16px;
+    }
+
+    .bookshelf-card-grid,
+    .bookshelf-stats-strip {
+        grid-template-columns: 1fr;
+    }
+
+    .bookshelf-tab-btn {
+        min-height: 44px;
+    }
+
+    .bookshelf-list-right {
+        width: 100%;
+    }
+
+    .bookshelf-list-right > a,
+    .bookshelf-list-right form,
+    .bookshelf-list-right form button {
+        flex: 1 1 auto;
+        width: 100%;
+    }
+}

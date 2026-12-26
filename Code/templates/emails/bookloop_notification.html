@@ -1,0 +1,32 @@
+{% extends "emails/email_base.html" %}
+{% block header_title %}{{ event_title }}{% endblock %}
+{% block email_body %}
+<p style="margin-top:0;">Hello <strong>{{ member_name }}</strong>,</p>
+<p>{{ intro_message }}</p>
+
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:20px 0;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;">
+    <tr>
+        <td style="padding:16px 20px;">
+            <div style="display:inline-block;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;background-color:{{ badge_bg }};color:{{ badge_fg }};margin-bottom:12px;">
+                BookLoop &bull; {{ badge_label }}
+            </div>
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="4" border="0" style="font-size:14px;color:#334155;">
+                {% for label, value in details %}
+                <tr>
+                    <td style="width:38%;color:#64748b;font-weight:600;vertical-align:top;">{{ label }}:</td>
+                    <td style="color:#0f172a;font-weight:600;vertical-align:top;">{{ value }}</td>
+                </tr>
+                {% endfor %}
+            </table>
+        </td>
+    </tr>
+</table>
+
+{% if footer_note %}
+<p style="font-size:13px;color:#475569;background-color:#f0fdfa;border-left:3px solid #0f766e;padding:10px 14px;border-radius:6px;">
+    {{ footer_note }}
+</p>
+{% endif %}
+
+<p style="margin-bottom:0;color:#475569;">Please log in to your Smart Library BookLoop dashboard to review or take action.</p>
+{% endblock %}

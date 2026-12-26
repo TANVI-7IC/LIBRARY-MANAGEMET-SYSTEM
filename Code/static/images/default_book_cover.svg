@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 340" width="240" height="340" role="img" aria-label="Default book cover">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#172554"/>
+      <stop offset="65%" stop-color="#164e63"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="340" rx="14" fill="url(#bg)"/>
+  <rect x="0" y="0" width="22" height="340" rx="4" fill="#0f172a" fill-opacity="0.35"/>
+  <rect x="38" y="34" width="174" height="272" rx="10" fill="none" stroke="#99f6e4" stroke-opacity="0.3" stroke-width="2"/>
+  <g transform="translate(88, 108)" fill="none" stroke="#ccfbf1" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 12 Q20 6 32 16 Q44 6 58 12 V54 Q44 48 32 58 Q20 48 6 54 Z"/>
+    <path d="M32 16 V57"/>
+  </g>
+  <text x="126" y="210" text-anchor="middle" fill="#e2e8f0" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="1.6">SMART LIBRARY</text>
+  <text x="126" y="232" text-anchor="middle" fill="#99f6e4" font-family="Segoe UI, Arial, sans-serif" font-size="11" letter-spacing="1">NO COVER AVAILABLE</text>
+</svg>

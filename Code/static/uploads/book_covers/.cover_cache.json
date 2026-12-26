@@ -1,0 +1,304 @@
+{
+  "isbn:9781718502703": {
+    "path": "uploads/book_covers/AC001_551a8b25b9cf02a9.jpg",
+    "source": "isbn",
+    "status": "ok"
+  },
+  "isbn:9781098125974": {
+    "path": "uploads/book_covers/AC002_31235b239d59bd74.jpg",
+    "source": "isbn",
+    "status": "ok"
+  },
+  "isbn:9781071614174": {
+    "path": "uploads/book_covers/AC003_aa969e09d1583f4d.jpg",
+    "source": "isbn",
+    "status": "ok"
+  },
+  "isbn:9780132350884": {
+    "path": "uploads/book_covers/AC004_659ecf82faced341.jpg",
+    "source": "isbn",
+    "status": "ok"
+  },
+  "isbn:9780135957059": {
+    "path": "uploads/book_covers/AC005_c7eb3c0dfafbe745.jpg",
+    "source": "isbn",
+    "status": "ok"
+  },
+  "isbn:9781491939369": {
+    "path": "uploads/book_covers/AC006_30d362e6c27d2085.jpg",
+    "source": "isbn",
+    "status": "ok"
+  },
+  "isbn:9781593279929": {
+    "path": "uploads/book_covers/AC007_17e0999093edd0e4.jpg",
+    "source": "isbn",
+    "status": "ok"
+  },
+  "ta:introduction to algorithms|thomas h cormen et al": {
+    "path": "uploads/book_covers/AC008_bedeb2dd787a6df7.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:calculus|james stewart": {
+    "path": "uploads/book_covers/AC009_f136604b8574e8a7.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:database system concepts|abraham silberschatz et al": {
+    "path": "uploads/book_covers/AC010_319389e7779a1485.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:pride and prejudice|jane austen": {
+    "path": "uploads/book_covers/FI001_730f8f816d75f1bc.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the great gatsby|f scott fitzgerald": {
+    "path": "uploads/book_covers/FI002_ac98daf9ec5f99e3.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:to kill a mockingbird|harper lee": {
+    "path": "uploads/book_covers/FI003_ae8315dc35200305.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:1984|george orwell": {
+    "path": "uploads/book_covers/FI004_f5d3473b50209711.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the alchemist|paulo coelho": {
+    "path": "uploads/book_covers/FI005_e258ff8435420f70.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the book thief|markus zusak": {
+    "path": "uploads/book_covers/FI006_ec9f7aac2bc909cf.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the hobbit|j r r tolkien": {
+    "path": "uploads/book_covers/FI007_5a7c0ad7f4834355.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the kite runner|khaled hosseini": {
+    "path": "uploads/book_covers/FI008_44f6c065e72f5072.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the girl with the dragon tattoo|stieg larsson": {
+    "path": "uploads/book_covers/FI009_bfa47ae4fc3c2960.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:little women|louisa may alcott": {
+    "path": "uploads/book_covers/FI010_3b270502281c2221.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:wings of fire|a p j abdul kalam and arun tiwari": {
+    "path": "uploads/book_covers/HB001_26f8f519e5f5f350.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the diary of a young girl|anne frank": {
+    "path": "uploads/book_covers/HB002_f102bac50a17de61.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:steve jobs|walter isaacson": {
+    "path": "uploads/book_covers/HB003_c89dc145faaaac68.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:long walk to freedom|nelson mandela": {
+    "path": "uploads/book_covers/HB004_523699267d1f0adb.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the story of my experiments with truth|m k gandhi": {
+    "status": "missing",
+    "checked_at": 1797869121.0497997
+  },
+  "ta:sapiens|yuval noah harari": {
+    "path": "uploads/book_covers/HB006_e12d006cc7aa5aba.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the wright brothers|david mccullough": {
+    "path": "uploads/book_covers/HB007_c56d3866fd5e7484.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:india after gandhi|ramachandra guha": {
+    "path": "uploads/book_covers/HB008_86ed6845d75ffe99.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the discovery of india|jawaharlal nehru": {
+    "path": "uploads/book_covers/HB009_798797845cd30d9a.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the rise and fall of the third reich|william l shirer": {
+    "path": "uploads/book_covers/HB010_d4a5f93f23a2e1c7.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the food lab|j kenji lopez alt": {
+    "path": "uploads/book_covers/HI001_529df130ab962372.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:salt fat acid heat|samin nosrat": {
+    "path": "uploads/book_covers/HI002_32eb9ee992a42335.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the complete beginner s guide to drawing|walter foster": {
+    "status": "missing",
+    "checked_at": 1797869125.7232661
+  },
+  "ta:understanding exposure|bryan peterson": {
+    "path": "uploads/book_covers/HI004_36768d7e76ee0a5f.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the photography book|editors of phaidon": {
+    "path": "uploads/book_covers/HI005_aaa45ca7a7f9f47f.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the art of travel|alain de botton": {
+    "path": "uploads/book_covers/HI006_4c737e44587c97ab.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:lonely planet s ultimate travel list|lonely planet": {
+    "path": "uploads/book_covers/HI007_8c0f654ef682fdb7.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the complete book of chess strategy|jeremy silman": {
+    "path": "uploads/book_covers/HI008_1cc7d6246636835e.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the creative act|rick rubin": {
+    "path": "uploads/book_covers/HI009_b0e20138fa6d7a98.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the joy of painting|bob ross": {
+    "path": "uploads/book_covers/HI010_a73964a9905862bc.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "isbn:9780735211292": {
+    "path": "uploads/book_covers/PD001_6c17f26af536db3c.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the 7 habits of highly effective people|stephen r covey": {
+    "path": "uploads/book_covers/PD002_3ca607a7a12395b5.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:deep work|cal newport": {
+    "path": "uploads/book_covers/PD003_9d4b887e17477184.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:think and grow rich|napoleon hill": {
+    "path": "uploads/book_covers/PD004_11c2588dd85b3e09.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:how to win friends and influence people|dale carnegie": {
+    "path": "uploads/book_covers/PD005_6e06cdf04dd3913f.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:mindset|carol s dweck": {
+    "path": "uploads/book_covers/PD006_3a82c469afbe7108.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the power of now|eckhart tolle": {
+    "path": "uploads/book_covers/PD007_d68041925c30e434.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:grit|angela duckworth": {
+    "path": "uploads/book_covers/PD008_179feab2ae8003f3.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the 5 am club|robin sharma": {
+    "path": "uploads/book_covers/PD009_91e5ba9988e5b83b.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:essentialism|greg mckeown": {
+    "path": "uploads/book_covers/PD010_4a6ef087dace3401.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:a brief history of time|stephen hawking": {
+    "path": "uploads/book_covers/ST001_d25091b84fd1465c.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:cosmos|carl sagan": {
+    "path": "uploads/book_covers/ST002_aaec55a831e017d2.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the gene|siddhartha mukherjee": {
+    "path": "uploads/book_covers/ST003_214cb945b1e7be0a.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the immortal life of henrietta lacks|rebecca skloot": {
+    "path": "uploads/book_covers/ST004_57f5850847bedd8f.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the selfish gene|richard dawkins": {
+    "path": "uploads/book_covers/ST005_5253ef3f6b8b9f9e.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the innovators|walter isaacson": {
+    "path": "uploads/book_covers/ST006_b875db2b8ae620db.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the code book|simon singh": {
+    "path": "uploads/book_covers/ST007_864b0bf814e103a3.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the hidden life of trees|peter wohlleben": {
+    "path": "uploads/book_covers/ST008_addd2f2d054c1f82.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:the sixth extinction|elizabeth kolbert": {
+    "path": "uploads/book_covers/ST009_0058543482d5b052.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:artificial intelligence|stuart russell and peter norvig": {
+    "path": "uploads/book_covers/ST010_65995ea3d12f8985.jpg",
+    "source": "open_library",
+    "status": "ok"
+  },
+  "ta:python crash course|eric matthes": {
+    "status": "missing",
+    "checked_at": 1798036482.983961
+  }
+}

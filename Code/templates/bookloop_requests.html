@@ -1,0 +1,202 @@
+{% extends "bookloop_base.html" %}
+{% block title %}{{ 'Purchase Requests' if request_tab == 'purchase' else 'Exchange Requests' }}{% endblock %}
+{% block content %}
+<div class="bl-page-head">
+    <div>
+        <h2>{{ 'My Purchase Requests' if request_tab == 'purchase' else 'My Exchange Requests' }}</h2>
+        <p>{{ 'Review pending, accepted, rejected, and cancelled offline purchase requests.' if request_tab == 'purchase' else 'Compare received and sent exchange proposals side by side with clear status tracking.' }}</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="bl-btn {{ 'bl-btn-navy' if request_tab == 'purchase' else 'bl-btn-outline' }}" href="{{ url_for('bookloop_requests', tab='purchase') }}">Purchase Requests</a>
+        <a class="bl-btn {{ 'bl-btn-navy' if request_tab == 'exchange' else 'bl-btn-outline' }}" href="{{ url_for('bookloop_requests', tab='exchange') }}">Exchange Requests</a>
+    </div>
+</div>
+
+<!-- Status Separation Tabs -->
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+    <nav class="bl-pills" aria-label="Request status filter" style="margin-bottom:0;">
+        <a class="bl-pill {{ 'active' if status_filter == 'All' else '' }}" href="{{ url_for('bookloop_requests', tab=request_tab, status='All', q=search_q) }}">All ({{ status_counts.All }})</a>
+        <a class="bl-pill {{ 'active' if status_filter == 'Pending' else '' }}" href="{{ url_for('bookloop_requests', tab=request_tab, status='Pending', q=search_q) }}">Pending ({{ status_counts.Pending }})</a>
+        <a class="bl-pill {{ 'active' if status_filter == 'Accepted' else '' }}" href="{{ url_for('bookloop_requests', tab=request_tab, status='Accepted', q=search_q) }}">Accepted ({{ status_counts.Accepted }})</a>
+        <a class="bl-pill {{ 'active' if status_filter == 'Rejected' else '' }}" href="{{ url_for('bookloop_requests', tab=request_tab, status='Rejected', q=search_q) }}">Rejected ({{ status_counts.Rejected }})</a>
+        <a class="bl-pill {{ 'active' if status_filter == 'Cancelled' else '' }}" href="{{ url_for('bookloop_requests', tab=request_tab, status='Cancelled', q=search_q) }}">Cancelled ({{ status_counts.Cancelled }})</a>
+    </nav>
+
+    <form method="GET" action="{{ url_for('bookloop_requests') }}" style="display:flex;gap:8px;align-items:center;">
+        <input type="hidden" name="tab" value="{{ request_tab }}">
+        <input type="hidden" name="status" value="{{ status_filter }}">
+        <input type="text" name="q" value="{{ search_q }}" placeholder="Search book or member..." style="padding:7px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;">
+        <button class="bl-btn bl-btn-outline bl-btn-sm" type="submit">Search</button>
+    </form>
+</div>
+
+<div class="bl-notice">
+    BookLoop coordinates offline requests only—no online payment is collected. After accepting a request, confirm physical handover inside <a href="{{ url_for('bookloop_transactions') }}" style="font-weight:700;color:#0f766e;">My Transactions</a>.
+</div>
+
+<!-- Received Requests -->
+<div class="bl-panel">
+    <h3 style="margin-top:0;color:#101d40;">Received Requests ({{ incoming|length }})</h3>
+    {% if incoming %}
+    <div class="bl-table-wrap">
+        <table class="bl-table">
+            <thead>
+                <tr>
+                    <th>Request &amp; Date</th>
+                    <th>{{ 'Requested Book' if request_tab == 'purchase' else 'Books Swapped (Yours ↔ Offered)' }}</th>
+                    <th>{{ 'Buyer' if request_tab == 'purchase' else 'Proposed By' }}</th>
+                    <th>Message</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for req in incoming %}
+                <tr>
+                    <td>
+                        <strong>{{ req.request_id }}</strong>
+                        <div style="font-size:12px;color:#64748b;">{{ req.created_at[:16].replace('T', ' ') }}</div>
+                    </td>
+                    <td>
+                        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                            <img class="bl-cover-sm" src="{{ cover_url_for(req.listing_cover) }}"
+                                 onerror="this.onerror=null;this.src='{{ default_cover_url }}';" alt="{{ req.listing_title }}">
+                            {% if request_tab == 'exchange' and req.offered_title %}
+                            <span style="font-weight:800;color:#0f766e;">&#8644;</span>
+                            <img class="bl-cover-sm" src="{{ cover_url_for(req.offered_cover) }}"
+                                 onerror="this.onerror=null;this.src='{{ default_cover_url }}';" alt="{{ req.offered_title }}">
+                            {% endif %}
+                            <div>
+                                <div style="font-weight:700;">{{ req.listing_title }}</div>
+                                {% if req.request_type == 'Purchase' %}
+                                <div style="font-size:12px;color:#0f766e;font-weight:700;">&#8377;{{ '%.2f'|format(req.listing_price) }}</div>
+                                {% elif req.offered_title %}
+                                <div style="font-size:12px;color:#0f766e;font-weight:700;">Offered: {{ req.offered_title }} ({{ req.offered_condition }})</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('bookloop_trust_profile', member_id=req.requester_member_id) }}" style="font-weight:700;color:#0f766e;text-decoration:none;">
+                            {{ req.requester_name }}
+                        </a>
+                    </td>
+                    <td>{{ req.message or '—' }}</td>
+                    <td>
+                        <span class="bl-badge badge-{{ req.status|lower }}">{{ req.status }}</span>
+                        {% if req.transaction_status %}
+                        <div style="font-size:11px;color:#475569;margin-top:4px;">Handover: <strong>{{ req.transaction_status }}</strong></div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if req.status == 'Pending' %}
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <form method="POST" action="{{ url_for('bookloop_respond_request', request_id=req.request_id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="tab" value="{{ request_tab }}">
+                                <input type="hidden" name="decision" value="Accept">
+                                <button class="bl-btn bl-btn-primary bl-btn-sm" type="submit">Accept</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('bookloop_respond_request', request_id=req.request_id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="tab" value="{{ request_tab }}">
+                                <input type="hidden" name="decision" value="Reject">
+                                <button class="bl-btn bl-btn-danger bl-btn-sm" type="submit">Reject</button>
+                            </form>
+                        </div>
+                        {% elif req.transaction_id %}
+                        <a class="bl-btn bl-btn-outline bl-btn-sm" href="{{ url_for('bookloop_transaction_detail', transaction_id=req.transaction_id) }}">Transaction Details</a>
+                        {% else %}
+                        —
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="bl-empty">No received {{ request_tab }} requests in this status.</div>
+    {% endif %}
+</div>
+
+<!-- Sent Requests -->
+<div class="bl-panel">
+    <h3 style="margin-top:0;color:#101d40;">Sent Requests ({{ outgoing|length }})</h3>
+    {% if outgoing %}
+    <div class="bl-table-wrap">
+        <table class="bl-table">
+            <thead>
+                <tr>
+                    <th>Request &amp; Date</th>
+                    <th>{{ 'Book Requested' if request_tab == 'purchase' else 'Books Swapped (Target ↔ Yours)' }}</th>
+                    <th>{{ 'Seller' if request_tab == 'purchase' else 'Listing Owner' }}</th>
+                    <th>Message</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for req in outgoing %}
+                <tr>
+                    <td>
+                        <strong>{{ req.request_id }}</strong>
+                        <div style="font-size:12px;color:#64748b;">{{ req.created_at[:16].replace('T', ' ') }}</div>
+                    </td>
+                    <td>
+                        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                            <img class="bl-cover-sm" src="{{ cover_url_for(req.listing_cover) }}"
+                                 onerror="this.onerror=null;this.src='{{ default_cover_url }}';" alt="{{ req.listing_title }}">
+                            {% if request_tab == 'exchange' and req.offered_title %}
+                            <span style="font-weight:800;color:#0f766e;">&#8644;</span>
+                            <img class="bl-cover-sm" src="{{ cover_url_for(req.offered_cover) }}"
+                                 onerror="this.onerror=null;this.src='{{ default_cover_url }}';" alt="{{ req.offered_title }}">
+                            {% endif %}
+                            <div>
+                                <a href="{{ url_for('bookloop_listing_detail', listing_id=req.listing_id) }}" style="font-weight:700;color:#0f172a;text-decoration:none;">
+                                    {{ req.listing_title }}
+                                </a>
+                                {% if req.request_type == 'Purchase' %}
+                                <div style="font-size:12px;color:#0f766e;font-weight:700;">&#8377;{{ '%.2f'|format(req.listing_price) }}</div>
+                                {% elif req.offered_title %}
+                                <div style="font-size:12px;color:#0f766e;font-weight:700;">Your Offer: {{ req.offered_title }} ({{ req.offered_condition }})</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('bookloop_trust_profile', member_id=req.owner_member_id) }}" style="font-weight:700;color:#0f766e;text-decoration:none;">
+                            {{ req.owner_name }}
+                        </a>
+                    </td>
+                    <td>{{ req.message or '—' }}</td>
+                    <td>
+                        <span class="bl-badge badge-{{ req.status|lower }}">{{ req.status }}</span>
+                        {% if req.transaction_status %}
+                        <div style="font-size:11px;color:#475569;margin-top:4px;">Handover: <strong>{{ req.transaction_status }}</strong></div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if req.status == 'Pending' %}
+                        <form method="POST" action="{{ url_for('bookloop_respond_request', request_id=req.request_id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="tab" value="{{ request_tab }}">
+                            <input type="hidden" name="decision" value="Withdraw">
+                            <button class="bl-btn bl-btn-danger bl-btn-sm" type="submit">Cancel Request</button>
+                        </form>
+                        {% elif req.transaction_id %}
+                        <a class="bl-btn bl-btn-primary bl-btn-sm" href="{{ url_for('bookloop_transaction_detail', transaction_id=req.transaction_id) }}">View Handover</a>
+                        {% else %}
+                        —
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="bl-empty">No sent {{ request_tab }} requests in this status.</div>
+    {% endif %}
+</div>
+{% endblock %}

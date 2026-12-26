@@ -1,0 +1,257 @@
+{% extends "bookloop_base.html" %}
+{% block title %}Exchange a Book Studio{% endblock %}
+{% block content %}
+<div class="bl-page-head">
+    <div>
+        <h2>Exchange a Book Studio</h2>
+        <p>Compare your available books side by side with other members' books and manage active swaps.</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="bl-btn bl-btn-navy" href="{{ url_for('bookloop_matches') }}">Smart Exchange Matches</a>
+        <a class="bl-btn bl-btn-outline" href="{{ url_for('bookloop_requests', tab='exchange') }}">All Exchange Requests</a>
+    </div>
+</div>
+
+<div class="bl-two-col">
+    <div>
+        <!-- Side-by-Side Exchange Proposal Studio -->
+        <div class="bl-panel">
+            <h3 style="margin-top:0;color:#101d40;">Propose a Side-by-Side Exchange</h3>
+            {% if my_active_listings and target_listings %}
+            <div style="display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center;padding:16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;margin-bottom:16px;">
+                <div style="text-align:center;">
+                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#0f766e;margin-bottom:8px;">Book You Offer</div>
+                    <img id="studioMineImg" class="bl-cover" style="margin:0 auto;"
+                         src="{{ cover_url_for(my_active_listings[0].cover_image) }}"
+                         onerror="this.onerror=null;this.src='{{ default_cover_url }}';" alt="Your book">
+                    <div id="studioMineTitle" style="font-weight:700;font-size:14px;margin-top:8px;">{{ my_active_listings[0].title }}</div>
+                    <div id="studioMineCond" style="font-size:12px;color:#64748b;">{{ my_active_listings[0].condition }}</div>
+                </div>
+                <div style="font-size:26px;font-weight:800;color:#0f766e;" aria-hidden="true">&#8644;</div>
+                <div style="text-align:center;">
+                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#101d40;margin-bottom:8px;">Book You Request</div>
+                    <img id="studioTargetImg" class="bl-cover" style="margin:0 auto;"
+                         src="{{ cover_url_for(target_listings[0].cover_image) }}"
+                         onerror="this.onerror=null;this.src='{{ default_cover_url }}';" alt="Target book">
+                    <div id="studioTargetTitle" style="font-weight:700;font-size:14px;margin-top:8px;">{{ target_listings[0].title }}</div>
+                    <div id="studioTargetCond" style="font-size:12px;color:#64748b;">{{ target_listings[0].condition }} &bull; {{ target_listings[0].owner_name }}</div>
+                </div>
+            </div>
+
+            <form id="studioExchangeForm" method="POST" action="{{ url_for('bookloop_listing_detail', listing_id=target_listings[0].listing_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="request_type" value="Exchange">
+                <div class="bl-form-grid">
+                    <div class="bl-field">
+                        <label for="studioOfferedSelect">Your Active Exchange Book *</label>
+                        <select id="studioOfferedSelect" name="offered_listing_id" required onchange="syncStudioCovers()">
+                            {% for item in my_active_listings %}
+                            <option value="{{ item.listing_id }}"
+                                    data-title="{{ item.title }}"
+                                    data-cond="{{ item.condition }}"
+                                    data-cover="{{ cover_url_for(item.cover_image) }}">
+                                {{ item.title }} ({{ item.condition }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="bl-field">
+                        <label for="studioTargetSelect">Target Member's Book *</label>
+                        <select id="studioTargetSelect" required onchange="syncStudioCovers()">
+                            {% for tgt in target_listings %}
+                            <option value="{{ tgt.listing_id }}"
+                                    data-action="{{ url_for('bookloop_listing_detail', listing_id=tgt.listing_id) }}"
+                                    data-title="{{ tgt.title }}"
+                                    data-cond="{{ tgt.condition }} · {{ tgt.owner_name }}"
+                                    data-cover="{{ cover_url_for(tgt.cover_image) }}">
+                                {{ tgt.title }} &mdash; {{ tgt.owner_name }} ({{ tgt.condition }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="bl-field full">
+                        <label for="studioMsg">Message to Owner (Optional)</label>
+                        <input id="studioMsg" type="text" name="message" maxlength="500" placeholder="Suggest swapping at the library counter...">
+                    </div>
+                </div>
+                <div style="margin-top:14px;">
+                    <button class="bl-btn bl-btn-primary" type="submit">Send Exchange Proposal</button>
+                </div>
+            </form>
+            {% elif not my_active_listings %}
+            <div class="bl-empty" style="padding:20px;">
+                Publish at least one <strong>Active</strong> book marked for <strong>Exchange</strong> or <strong>Both</strong> using the form on the right to start proposing swaps.
+            </div>
+            {% else %}
+            <div class="bl-empty" style="padding:20px;">
+                No other members currently have matching exchange-eligible listings. Check back soon or try resetting filters below.
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Potential Books to Exchange -->
+        <div class="bl-panel">
+            <h3 style="margin-top:0;color:#101d40;">Available Books to Exchange ({{ target_listings|length }})</h3>
+            <form method="GET" action="{{ url_for('bookloop_exchange') }}" class="bl-form-grid" style="grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));align-items:end;margin-bottom:16px;">
+                <div class="bl-field">
+                    <label for="ex_q">Search</label>
+                    <input id="ex_q" type="text" name="q" value="{{ filters.q }}" placeholder="Title, author, ISBN">
+                </div>
+                <div class="bl-field">
+                    <label for="ex_cat">Category</label>
+                    <select id="ex_cat" name="category">
+                        <option value="">All Categories</option>
+                        {% for cat in categories %}
+                        <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="bl-field">
+                    <label for="ex_cond">Condition</label>
+                    <select id="ex_cond" name="condition">
+                        <option value="">All Conditions</option>
+                        {% for cond in conditions %}
+                        <option value="{{ cond }}" {% if filters.condition == cond %}selected{% endif %}>{{ cond }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div style="display:flex;gap:6px;">
+                    <button class="bl-btn bl-btn-navy bl-btn-sm" type="submit">Filter</button>
+                    <a class="bl-btn bl-btn-outline bl-btn-sm" href="{{ url_for('bookloop_exchange') }}">Reset</a>
+                </div>
+            </form>
+
+            {% if target_listings %}
+            <div class="bl-grid" style="grid-template-columns:repeat(auto-fill, minmax(215px, 1fr));">
+                {% for item in target_listings %}
+                <div class="bl-card">
+                    <div class="bl-cover-wrap" style="padding:12px;">
+                        <img class="bl-cover" style="width:104px;height:156px;" src="{{ cover_url_for(item.cover_image) }}"
+                             onerror="this.onerror=null;this.src='{{ default_cover_url }}';" alt="{{ item.title }}">
+                    </div>
+                    <div class="bl-card-body">
+                        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                            <span class="bl-badge badge-{{ item.listing_type|lower }}">{{ item.listing_type }}</span>
+                            <span class="bl-badge badge-pending">{{ item.condition }}</span>
+                        </div>
+                        <div class="bl-card-title" style="font-size:15px;">{{ item.title }}</div>
+                        <div class="bl-card-author">by {{ item.author }}</div>
+                        <div style="font-size:12px;color:#475569;">Owner: {{ item.owner_name }}</div>
+                        <a class="bl-btn bl-btn-outline bl-btn-sm" style="margin-top:auto;" href="{{ url_for('bookloop_listing_detail', listing_id=item.listing_id) }}">Open &amp; Swap</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="bl-empty">No exchange listings match your filter.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div>
+        <div class="bl-panel">
+            <h3 style="margin-top:0;color:#101d40;">My Exchange Books ({{ my_listings|length }})</h3>
+            {% if my_listings %}
+            <div style="display:grid;gap:10px;margin-bottom:14px;">
+                {% for mine in my_listings %}
+                <div style="display:flex;gap:10px;align-items:center;border:1px solid #e2e8f0;border-radius:12px;padding:10px;">
+                    <img class="bl-cover-sm" src="{{ cover_url_for(mine.cover_image) }}"
+                         onerror="this.onerror=null;this.src='{{ default_cover_url }}';" alt="{{ mine.title }}">
+                    <div style="min-width:0;flex:1;">
+                        <div style="font-weight:700;font-size:13px;">{{ mine.title }}</div>
+                        <div style="font-size:12px;color:#64748b;">{{ mine.condition }} &bull; {{ mine.listing_type }}</div>
+                    </div>
+                    <span class="bl-badge badge-{{ mine.status|lower }}">{{ mine.status }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p style="font-size:13px;color:#64748b;">You have no books listed for exchange yet.</p>
+            {% endif %}
+
+            <details>
+                <summary class="bl-btn bl-btn-primary" style="width:100%;list-style:none;">+ Quick List a Book for Exchange</summary>
+                <form method="POST" action="{{ url_for('bookloop_exchange') }}" enctype="multipart/form-data" style="margin-top:14px;display:grid;gap:10px;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="listing_type" value="Exchange">
+                    <input type="hidden" name="price" value="0">
+                    <div class="bl-field"><label>Title *</label><input name="title" required maxlength="160"></div>
+                    <div class="bl-field"><label>Author *</label><input name="author" required maxlength="120"></div>
+                    <div class="bl-field"><label>ISBN (Optional)</label><input name="isbn" maxlength="20"></div>
+                    <div class="bl-field">
+                        <label>Category *</label>
+                        <select name="category" required>{% for cat in categories %}<option value="{{ cat }}">{{ cat }}</option>{% endfor %}</select>
+                    </div>
+                    <div class="bl-field">
+                        <label>Condition *</label>
+                        <select name="condition" required>{% for cond in conditions %}<option value="{{ cond }}">{{ cond }}</option>{% endfor %}</select>
+                    </div>
+                    <div class="bl-field"><label>Cover (Optional)</label><input name="cover_image" type="file" accept=".jpg,.jpeg,.png,.webp"></div>
+                    <button class="bl-btn bl-btn-navy" type="submit">Publish Exchange Listing</button>
+                </form>
+            </details>
+        </div>
+
+        <div class="bl-panel">
+            <h3 style="margin-top:0;color:#101d40;">Recent Exchange Activity</h3>
+            {% set all_ex = exchange_incoming + exchange_outgoing %}
+            {% if all_ex %}
+                <div style="display:grid;gap:10px;">
+                {% for req in all_ex[:5] %}
+                    <div style="border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+                            <span style="font-size:11px;font-weight:700;color:#64748b;">
+                                {{ 'Received from ' ~ req.requester_name if req in exchange_incoming else 'Sent to ' ~ req.owner_name }}
+                            </span>
+                            <span class="bl-badge badge-{{ req.status|lower }}">{{ req.status }}</span>
+                        </div>
+                        <div style="font-size:13px;font-weight:700;">{{ req.listing_title }} &#8644; {{ req.offered_title or 'Book' }}</div>
+                        {% if req.status == 'Pending' %}
+                        <div style="display:flex;gap:6px;margin-top:8px;">
+                            {% if req in exchange_incoming %}
+                            <form method="POST" action="{{ url_for('bookloop_respond_request', request_id=req.request_id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="tab" value="exchange"><input type="hidden" name="decision" value="Accept">
+                                <button class="bl-btn bl-btn-primary bl-btn-sm" type="submit">Accept</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('bookloop_respond_request', request_id=req.request_id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="tab" value="exchange"><input type="hidden" name="decision" value="Reject">
+                                <button class="bl-btn bl-btn-danger bl-btn-sm" type="submit">Reject</button>
+                            </form>
+                            {% else %}
+                            <form method="POST" action="{{ url_for('bookloop_respond_request', request_id=req.request_id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="tab" value="exchange"><input type="hidden" name="decision" value="Withdraw">
+                                <button class="bl-btn bl-btn-danger bl-btn-sm" type="submit">Cancel Proposal</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+                </div>
+            {% else %}
+                <p style="font-size:13px;color:#64748b;margin:0;">No exchange proposals yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+function syncStudioCovers() {
+    var mineSel = document.getElementById('studioOfferedSelect');
+    var tgtSel = document.getElementById('studioTargetSelect');
+    var form = document.getElementById('studioExchangeForm');
+    if (!mineSel || !tgtSel || !form) return;
+
+    var mOpt = mineSel.options[mineSel.selectedIndex];
+    var tOpt = tgtSel.options[tgtSel.selectedIndex];
+    document.getElementById('studioMineTitle').textContent = mOpt.dataset.title;
+    document.getElementById('studioMineCond').textContent = mOpt.dataset.cond;
+    document.getElementById('studioMineImg').src = mOpt.dataset.cover;
+
+    document.getElementById('studioTargetTitle').textContent = tOpt.dataset.title;
+    document.getElementById('studioTargetCond').textContent = tOpt.dataset.cond;
+    document.getElementById('studioTargetImg').src = tOpt.dataset.cover;
+    form.action = tOpt.dataset.action;
+}
+</script>
+{% endblock %}

@@ -132,11 +132,13 @@
         {% endfor %}
     {% endwith %}
 
+    {% if role in ("Admin", "Librarian") %}
     <h2>Register New Member</h2>
 
     <form method="POST"
           action="{{ url_for('manage_members') }}"
           class="member-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <div class="form-group">
             <label>Member ID</label>
@@ -186,6 +188,7 @@
         </div>
 
     </form>
+    {% endif %}
 
     <h2>Registered Members</h2>
 
@@ -198,11 +201,17 @@
                 <tr>
                     <th>Member ID</th>
                     <th>Name</th>
+                    {% if role in ("Admin", "Librarian") %}
+                        <th>Email</th>
+                    {% endif %}
                     <th>Category</th>
                     <th>Registration Date</th>
                     <th>Validity (Months)</th>
                     <th>Expiry Date</th>
                     <th>Status</th>
+                    {% if role in ("Admin", "Librarian") %}
+                        <th>Update Email</th>
+                    {% endif %}
                 </tr>
             </thead>
 
@@ -211,15 +220,35 @@
                 <tr>
                     <td>{{ member['member_id'] }}</td>
                     <td>{{ member['name'] }}</td>
+                    {% if role in ("Admin", "Librarian") %}
+                        <td>{{ member['email'] or '-' }}</td>
+                    {% endif %}
                     <td>{{ member['category'] }}</td>
                     <td>{{ member['registration_date'] }}</td>
                     <td>{{ member['validity'] }}</td>
                     <td>{{ member['expiry_date'] }}</td>
                     <td>{{ member['status'] }}</td>
+                    {% if role in ("Admin", "Librarian") %}
+                    <td>
+                        <form method="POST"
+                              action="{{ url_for('update_member_email_route') }}"
+                              style="display:flex;gap:6px;align-items:center;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="member_id" value="{{ member['member_id'] }}">
+                            <input type="email"
+                                   name="email"
+                                   value="{{ member['email'] or '' }}"
+                                   placeholder="member@example.com"
+                                   required
+                                   style="padding:7px 9px;min-width:170px;">
+                            <button type="submit" style="padding:8px 12px;">Save</button>
+                        </form>
+                    </td>
+                    {% endif %}
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="7">No members registered yet.</td>
+                    <td colspan="{% if role in ('Admin', 'Librarian') %}9{% else %}7{% endif %}">No members registered yet.</td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -228,6 +257,27 @@
     </div>
 
 </div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const regInput = document.querySelector("input[name='registration_date']");
+    const validityInput = document.querySelector("input[name='validity']");
+    const expiryInput = document.querySelector("input[name='expiry_date']");
+    if (!regInput || !validityInput || !expiryInput) return;
+
+    function syncExpiryDate() {
+        const regVal = regInput.value;
+        const days = parseInt(validityInput.value, 10);
+        if (!regVal || isNaN(days) || days <= 0) return;
+        const parts = regVal.split("-").map(Number);
+        const dt = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2] + days));
+        expiryInput.value = dt.toISOString().slice(0, 10);
+    }
+
+    regInput.addEventListener("change", syncExpiryDate);
+    validityInput.addEventListener("input", syncExpiryDate);
+});
+</script>
 
 </body>
 </html>

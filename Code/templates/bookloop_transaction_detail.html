@@ -1,0 +1,103 @@
+{% extends "bookloop_base.html" %}
+{% block title %}Transaction {{ tx.transaction_id }}{% endblock %}
+{% block content %}
+<div class="bl-page-head">
+    <div>
+        <h2>Transaction {{ tx.transaction_id }}</h2>
+        <p>{{ tx.transaction_type }} &bull; Created {{ tx.created_at[:16].replace('T', ' ') }}</p>
+    </div>
+    <a class="bl-btn bl-btn-outline" href="{{ url_for('bookloop_transactions') }}">Back to My Transactions</a>
+</div>
+
+<div class="bl-two-col">
+    <div class="bl-panel">
+        <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start;">
+            <img class="bl-cover-detail" src="{{ cover_url_for(tx.listing_cover) }}"
+                 onerror="this.onerror=null;this.src='{{ default_cover_url }}';" alt="{{ tx.listing_title }}">
+            <div style="flex:1;min-width:220px;">
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+                    <span class="bl-badge badge-{{ 'sale' if tx.transaction_type == 'Purchase' else 'exchange' }}">{{ tx.transaction_type }}</span>
+                    {% set badge_cls = 'completed' if tx.status == 'Completed' else ('cancelled' if tx.status in ('Cancelled', 'Rejected') else ('awaiting' if 'Awaiting' in tx.status else 'accepted')) %}
+                    <span class="bl-badge badge-{{ badge_cls }}">{{ tx.status }}</span>
+                </div>
+                <h3 style="margin:0 0 8px;">{{ tx.listing_title }}</h3>
+                <p style="margin:4px 0;font-size:14px;"><strong>Author:</strong> {{ tx.listing_author }} &bull; Condition: {{ tx.listing_condition }}</p>
+                {% if tx.offered_title %}
+                <p style="margin:4px 0;font-size:14px;color:#0f766e;"><strong>Exchanged Book:</strong> {{ tx.offered_title }} ({{ tx.offered_condition }})</p>
+                {% else %}
+                <p style="margin:4px 0;font-size:14px;color:#0f766e;"><strong>Agreed Offline Price:</strong> &#8377;{{ '%.2f'|format(tx.agreed_price) }}</p>
+                {% endif %}
+                <p style="margin:8px 0 4px;font-size:14px;">
+                    <strong>Seller / Owner:</strong> <a href="{{ url_for('bookloop_trust_profile', member_id=tx.seller_owner_id) }}" style="color:#0f766e;">{{ tx.seller_name }}</a>
+                </p>
+                <p style="margin:4px 0;font-size:14px;">
+                    <strong>Buyer / Proposer:</strong> <a href="{{ url_for('bookloop_trust_profile', member_id=tx.buyer_requester_id) }}" style="color:#0f766e;">{{ tx.buyer_name }}</a>
+                </p>
+                {% if tx.completed_at %}
+                <p style="margin:8px 0 0;font-size:13px;color:#166534;"><strong>Completed At:</strong> {{ tx.completed_at[:16].replace('T', ' ') }}</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div>
+        <div class="bl-panel">
+            <h3 style="margin-top:0;">Dual Handover Checklist</h3>
+            <div style="display:grid;gap:10px;font-size:13px;margin-bottom:16px;">
+                <div style="padding:10px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;">
+                    Seller/Owner Confirmation: <strong>{{ 'Confirmed' if tx.seller_confirmed else 'Awaiting' }}</strong>
+                    {% if tx.confirmations.get('Seller') %}
+                    <div style="font-size:11px;color:#64748b;margin-top:3px;">{{ tx.confirmations['Seller'].confirmed_at[:16].replace('T', ' ') }} {{ '· ' ~ tx.confirmations['Seller'].notes if tx.confirmations['Seller'].notes else '' }}</div>
+                    {% endif %}
+                </div>
+                <div style="padding:10px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;">
+                    Buyer/Proposer Confirmation: <strong>{{ 'Confirmed' if tx.buyer_confirmed else 'Awaiting' }}</strong>
+                    {% if tx.confirmations.get('Buyer') %}
+                    <div style="font-size:11px;color:#64748b;margin-top:3px;">{{ tx.confirmations['Buyer'].confirmed_at[:16].replace('T', ' ') }} {{ '· ' ~ tx.confirmations['Buyer'].notes if tx.confirmations['Buyer'].notes else '' }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if tx.status in ('Accepted', 'Awaiting Buyer Confirmation', 'Awaiting Seller Confirmation') %}
+                {% if not tx.user_confirmed %}
+                <form method="POST" action="{{ url_for('bookloop_confirm_transaction', transaction_id=tx.transaction_id) }}" style="display:grid;gap:10px;margin-bottom:12px;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="bl-field">
+                        <label for="txNote">Handover Note (Optional)</label>
+                        <input id="txNote" type="text" name="notes" maxlength="400" placeholder="Met at library help desk">
+                    </div>
+                    <button class="bl-btn bl-btn-primary" type="submit">Confirm Physical Handover</button>
+                </form>
+                {% else %}
+                <p style="font-size:13px;color:#0f766e;font-weight:700;">You confirmed handover. Waiting for the other participant.</p>
+                {% endif %}
+
+                <form method="POST" action="{{ url_for('bookloop_cancel_transaction', transaction_id=tx.transaction_id) }}" style="display:grid;gap:8px;padding-top:12px;border-top:1px solid #e2e8f0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="text" name="reason" maxlength="300" placeholder="Cancellation reason" style="padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;">
+                    <button class="bl-btn bl-btn-danger bl-btn-sm" type="submit">Cancel Transaction</button>
+                </form>
+            {% elif tx.status == 'Completed' and not tx.user_reviewed %}
+                <form method="POST" action="{{ url_for('bookloop_review_transaction', transaction_id=tx.transaction_id) }}" style="display:grid;gap:10px;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="bl-field">
+                        <label>Leave Transaction Feedback</label>
+                        <select name="rating" required>
+                            <option value="5">5 - Smooth &amp; Honest</option>
+                            <option value="4">4 - Good</option>
+                            <option value="3">3 - Okay</option>
+                            <option value="2">2 - Below Expectations</option>
+                            <option value="1">1 - Poor</option>
+                        </select>
+                    </div>
+                    <div class="bl-field">
+                        <label>Comment</label>
+                        <input type="text" name="comment" maxlength="500" placeholder="Brief factual feedback...">
+                    </div>
+                    <button class="bl-btn bl-btn-navy" type="submit">Submit Feedback</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

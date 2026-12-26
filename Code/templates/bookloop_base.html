@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}BookLoop Marketplace{% endblock %} | {{ library_settings.get('library_name', 'Smart Library') }}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bookloop_design_system.css') }}">
+    {% if session.get('username') %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ai_assistant.css') }}">
+    {% endif %}
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bl-app">
+<a class="bl-skip-link" href="#blMainContent">Skip to main content</a>
+
+<header class="bl-header">
+    <div class="bl-header-inner">
+        <div class="bl-header-top">
+            <a class="bl-brand" href="{{ url_for('bookloop_marketplace') }}">
+                <div class="bl-brand-icon" aria-hidden="true">B</div>
+                <div>
+                    <h1>BookLoop</h1>
+                    <p>Editorial Second-Hand Library Marketplace</p>
+                </div>
+            </a>
+
+            <div class="bl-header-actions">
+                <button type="button"
+                        class="bl-nav-toggle"
+                        id="blNavToggle"
+                        aria-controls="blPrimaryNav"
+                        aria-expanded="false">
+                    <span aria-hidden="true">&#9776;</span> Menu
+                </button>
+
+                {% if session.get('role') == 'Member' %}
+                    <a class="bl-account-chip" href="{{ url_for('bookloop_trust_profile', member_id=session.get('username')) }}">
+                        <span class="bl-account-avatar" aria-hidden="true">{{ (session.get('username', 'M')[:1])|upper }}</span>
+                        <span>{{ session.get('username') }} &bull; Trust</span>
+                    </a>
+                    <a class="bl-top-link" href="{{ url_for('member_portal') }}">Member Portal</a>
+                {% else %}
+                    <a class="bl-top-link" href="{{ url_for('admin_bookloop') }}">Admin Moderation</a>
+                    <a class="bl-top-link" href="{{ url_for('dashboard') }}">Library Dashboard</a>
+                {% endif %}
+                <a class="bl-top-link danger" href="{{ url_for('logout') }}">Logout</a>
+            </div>
+        </div>
+
+        {% if session.get('role') == 'Member' %}
+        <nav class="bl-nav" id="blPrimaryNav" aria-label="BookLoop navigation">
+            <a href="{{ url_for('bookloop_marketplace') }}"
+               class="{% if active_tab == 'marketplace' %}active{% endif %}"
+               {% if active_tab == 'marketplace' %}aria-current="page"{% endif %}>Marketplace</a>
+            <a href="{{ url_for('bookloop_sell') }}"
+               class="{% if active_tab == 'sell' %}active{% endif %}"
+               {% if active_tab == 'sell' %}aria-current="page"{% endif %}>Sell a Book</a>
+            <a href="{{ url_for('bookloop_exchange') }}"
+               class="{% if active_tab == 'exchange' %}active{% endif %}"
+               {% if active_tab == 'exchange' %}aria-current="page"{% endif %}>Exchange a Book</a>
+            <a href="{{ url_for('bookloop_my_listings') }}"
+               class="{% if active_tab == 'my_listings' %}active{% endif %}"
+               {% if active_tab == 'my_listings' %}aria-current="page"{% endif %}>My Listings</a>
+            <a href="{{ url_for('bookloop_requests', tab='purchase') }}"
+               class="{% if active_tab == 'purchase_requests' %}active{% endif %}"
+               {% if active_tab == 'purchase_requests' %}aria-current="page"{% endif %}>My Purchase Requests</a>
+            <a href="{{ url_for('bookloop_requests', tab='exchange') }}"
+               class="{% if active_tab == 'exchange_requests' %}active{% endif %}"
+               {% if active_tab == 'exchange_requests' %}aria-current="page"{% endif %}>My Exchange Requests</a>
+            <a href="{{ url_for('bookloop_transactions') }}"
+               class="{% if active_tab == 'transactions' %}active{% endif %}"
+               {% if active_tab == 'transactions' %}aria-current="page"{% endif %}>My Transactions</a>
+            <a href="{{ url_for('bookloop_matches') }}"
+               class="{% if active_tab == 'matches' %}active{% endif %}"
+               {% if active_tab == 'matches' %}aria-current="page"{% endif %}>Smart Matches</a>
+            <a href="{{ url_for('bookloop_impact') }}"
+               class="{% if active_tab == 'impact' %}active{% endif %}"
+               {% if active_tab == 'impact' %}aria-current="page"{% endif %}>BookLoop Impact</a>
+        </nav>
+        {% endif %}
+    </div>
+</header>
+
+<main class="bl-main" id="blMainContent" tabindex="-1">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="bl-toast-region" aria-live="polite">
+            {% for category, message in messages %}
+                <div class="bl-toast {{ category }}" role="status">
+                    <span>{{ message }}</span>
+                    <button type="button" class="bl-toast-close" aria-label="Dismiss notification">&times;</button>
+                </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+</main>
+
+<!-- Accessible Shared Confirmation Dialog -->
+<div class="bl-dialog-backdrop" id="blConfirmBackdrop" aria-hidden="true">
+    <div class="bl-dialog" role="dialog" aria-modal="true" aria-labelledby="blConfirmTitle" aria-describedby="blConfirmMessage">
+        <h3 id="blConfirmTitle">Please Confirm</h3>
+        <p id="blConfirmMessage">Are you sure you want to proceed with this action?</p>
+        <div class="bl-dialog-actions">
+            <button type="button" class="bl-btn bl-btn-outline" id="blConfirmCancel">Cancel</button>
+            <button type="button" class="bl-btn bl-btn-primary" id="blConfirmSubmit">Confirm</button>
+        </div>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/bookloop_ui.js') }}"></script>
+{% if session.get('username') %}
+    {% include 'ai_assistant/chat.html' %}
+{% endif %}
+</body>
+</html>

@@ -1,0 +1,110 @@
+{# Reusable BookLoop 2.0 UI Component Macros #}
+
+{% macro bl_button(label, variant='primary', size='md', href=None, type='button', name=None, value=None, confirm=None, disabled=False, loading=False, extra_class='') %}
+    {% set classes = 'bl-btn bl-btn-' ~ variant ~ (' bl-btn-' ~ size if size != 'md' else '') ~ (' is-disabled' if disabled else '') ~ (' is-loading' if loading else '') ~ (' ' ~ extra_class if extra_class else '') %}
+    {% if href and not disabled %}
+        <a href="{{ href }}" class="{{ classes }}"{% if confirm %} data-confirm="{{ confirm }}"{% endif %}>{{ label }}</a>
+    {% else %}
+        <button type="{{ type }}"
+                class="{{ classes }}"
+                {% if name %}name="{{ name }}"{% endif %}
+                {% if value is not none %}value="{{ value }}"{% endif %}
+                {% if confirm %}data-confirm="{{ confirm }}"{% endif %}
+                {% if disabled %}disabled aria-disabled="true"{% endif %}>{{ label }}</button>
+    {% endif %}
+{% endmacro %}
+
+{% macro bl_badge(text, variant='sale') %}
+    <span class="bl-badge badge-{{ variant }}">{{ text }}</span>
+{% endmacro %}
+
+{% macro bl_filter_chip(label, remove_url=None) %}
+    <span class="bl-chip">
+        <span>{{ label }}</span>
+        {% if remove_url %}
+        <a href="{{ remove_url }}" aria-label="Remove {{ label }} filter">&times;</a>
+        {% endif %}
+    </span>
+{% endmacro %}
+
+{% macro bl_search_bar(action_url, value='', placeholder='Search titles, authors, or ISBN...', name='q', datalist_id=None, button_label='Search') %}
+    <form method="GET" action="{{ action_url }}" class="bl-search-wrap" role="search">
+        <input type="search"
+               name="{{ name }}"
+               value="{{ value }}"
+               placeholder="{{ placeholder }}"
+               aria-label="{{ placeholder }}"
+               {% if datalist_id %}list="{{ datalist_id }}"{% endif %}>
+        <button class="bl-btn bl-btn-primary bl-btn-sm" type="submit">{{ button_label }}</button>
+    </form>
+{% endmacro %}
+
+{% macro bl_empty_state(title, message, action_label=None, action_url=None) %}
+    <div class="bl-panel bl-empty">
+        <h3>{{ title }}</h3>
+        <p class="bl-body" style="max-width:460px;margin:0 auto var(--space-4);">{{ message }}</p>
+        {% if action_label and action_url %}
+        <a class="bl-btn bl-btn-primary" href="{{ action_url }}">{{ action_label }}</a>
+        {% endif %}
+    </div>
+{% endmacro %}
+
+{% macro bl_skeleton_grid(count=4) %}
+    <div class="bl-grid" aria-hidden="true">
+        {% for _ in range(count) %}
+        <div class="bl-skeleton-card">
+            <div class="bl-skeleton" style="height:190px;"></div>
+            <div class="bl-skeleton" style="height:18px;width:72%;"></div>
+            <div class="bl-skeleton" style="height:14px;width:52%;"></div>
+            <div class="bl-skeleton" style="height:34px;margin-top:6px;"></div>
+        </div>
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+{% macro bl_pagination(page, has_more, next_url, total_count=None, shown_count=None, prev_url=None) %}
+    <nav class="bl-pagination" aria-label="Pagination">
+        {% if prev_url and page > 1 %}
+        <a class="bl-btn bl-btn-outline bl-btn-sm" href="{{ prev_url }}">&larr; Previous</a>
+        {% endif %}
+        {% if total_count is not none and shown_count is not none %}
+        <span class="bl-caption">Showing {{ shown_count }} of {{ total_count }}</span>
+        {% endif %}
+        {% if has_more and next_url %}
+        <a class="bl-btn bl-btn-secondary bl-btn-sm" href="{{ next_url }}">Load More &rarr;</a>
+        {% endif %}
+    </nav>
+{% endmacro %}
+
+{% macro bl_book_card(title, author, price_display, condition, listing_type, availability, cover_src, default_cover_src, seller_name, detail_url='#', trust_url='#', wishlist_label=None) %}
+    <article class="bl-card">
+        <div class="bl-cover-wrap">
+            <img class="bl-cover"
+                 src="{{ cover_src }}"
+                 onerror="this.onerror=null;this.src='{{ default_cover_src }}';"
+                 alt="Cover for {{ title }}"
+                 loading="lazy">
+        </div>
+        <div class="bl-card-body">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                {{ bl_badge(listing_type, listing_type|lower) }}
+                {{ bl_badge(availability, 'active' if availability == 'Available' else 'reserved') }}
+                {{ bl_badge(condition, 'pending') }}
+            </div>
+            <h3 class="bl-card-title">{{ title }}</h3>
+            <p class="bl-card-author">by {{ author }}</p>
+            <div class="bl-caption">
+                Seller: <a href="{{ trust_url }}" style="color:var(--color-primary);font-weight:700;text-decoration:none;">{{ seller_name }}</a>
+            </div>
+            <div style="margin-top:auto;padding-top:10px;border-top:1px solid var(--color-border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <span class="bl-price">{{ price_display }}</span>
+                <div style="display:flex;gap:6px;align-items:center;">
+                    {% if wishlist_label %}
+                    <button type="button" class="bl-btn bl-btn-outline bl-btn-sm">{{ wishlist_label }}</button>
+                    {% endif %}
+                    <a class="bl-btn bl-btn-primary bl-btn-sm" href="{{ detail_url }}">View</a>
+                </div>
+            </div>
+        </div>
+    </article>
+{% endmacro %}

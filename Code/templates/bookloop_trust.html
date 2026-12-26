@@ -1,0 +1,60 @@
+{% extends "bookloop_base.html" %}
+{% block title %}Member Trust Profile - {{ profile.name }}{% endblock %}
+{% block content %}
+<div class="bl-page-head">
+    <div>
+        <h2>{{ profile.name }} &mdash; BookLoop Trust Profile</h2>
+        <p>{{ profile.category }} Member &bull; Transparent transaction history only (no private contact information shared).</p>
+    </div>
+    <div>
+        {% if profile.verified_member %}
+        <span class="bl-badge badge-active">Verified Active Library Member</span>
+        {% else %}
+        <span class="bl-badge badge-paused">Membership: {{ profile.membership_status }}</span>
+        {% endif %}
+    </div>
+</div>
+
+<div class="bl-stats-row">
+    <div class="bl-stat-box">
+        <small>Completed Transactions</small>
+        <strong>{{ profile.completed_transactions }}</strong>
+    </div>
+    <div class="bl-stat-box">
+        <small>Successful Exchanges</small>
+        <strong>{{ profile.successful_exchanges }}</strong>
+    </div>
+    <div class="bl-stat-box">
+        <small>Cancelled After Acceptance</small>
+        <strong>{{ profile.cancelled_accepted_transactions }}</strong>
+    </div>
+    <div class="bl-stat-box">
+        <small>Reported Listings Count</small>
+        <strong>{{ profile.reported_listings }}</strong>
+    </div>
+    <div class="bl-stat-box">
+        <small>Average Member Rating</small>
+        <strong>{{ profile.avg_rating ~ ' / 5' if profile.avg_rating is not none else 'No reviews' }}</strong>
+    </div>
+</div>
+
+<div class="bl-panel">
+    <h3 style="margin-top:0;">Transaction Feedback</h3>
+    {% if profile.recent_reviews %}
+        <div style="display:grid;gap:12px;">
+        {% for rv in profile.recent_reviews %}
+            <div style="border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <strong>{{ rv.reviewer_name }}</strong>
+                    <span class="bl-badge badge-accepted">{{ rv.rating }} / 5</span>
+                </div>
+                <p style="margin:6px 0 4px;font-size:14px;">{{ rv.comment or 'No written comment.' }}</p>
+                <div style="font-size:11px;color:#64748b;">{{ rv.created_at[:10] }}</div>
+            </div>
+        {% endfor %}
+        </div>
+    {% else %}
+        <div class="bl-empty">No post-transaction feedback recorded yet.</div>
+    {% endif %}
+</div>
+{% endblock %}

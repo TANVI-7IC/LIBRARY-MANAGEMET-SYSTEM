@@ -1,0 +1,372 @@
+{% extends "base.html" %}
+
+{% block title %}My Bookshelf | Smart Library{% endblock %}
+{% block heading %}My Bookshelf{% endblock %}
+
+{% block extra_head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ebook_editorial.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ebook_bookshelf.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="bookshelf-page eb-editorial">
+
+    <!-- A. Personal Reading Room Header -->
+    <section class="eb-header-band" aria-labelledby="bookshelfHeroTitle">
+        <div class="eb-header-row">
+            <div class="eb-header-copy">
+                <span class="eb-eyebrow">PERSONAL READING ROOM</span>
+                <h2 id="bookshelfHeroTitle" class="eb-page-heading">My Bookshelf</h2>
+                <p class="eb-header-subtitle">
+                    Welcome back, {{ username }}. Resume active reading sessions, revisit bookmarked pages, manage saved titles, and review completed editions.
+                </p>
+            </div>
+
+            <div class="eb-header-aside">
+                <a href="{{ url_for('ebook_library') }}" class="eb-btn-secondary">Browse E-Book Catalogue</a>
+            </div>
+        </div>
+
+        <div class="eb-header-metrics" aria-label="Bookshelf overview">
+            <div class="eb-metric-cell">
+                <strong>{{ stats.saved_books }}</strong>
+                <span>Saved Books</span>
+            </div>
+            <div class="eb-metric-cell">
+                <strong>{{ stats.in_progress_books }}</strong>
+                <span>Currently Reading</span>
+            </div>
+            <div class="eb-metric-cell">
+                <strong>{{ stats.completed_books }}</strong>
+                <span>Completed Books</span>
+            </div>
+            <div class="eb-metric-cell">
+                <strong>{% if stats.last_activity %}{{ stats.last_activity[:10] }}{% else %}None yet{% endif %}</strong>
+                <span>Last Reading Activity</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Reading Statistics Strip -->
+    <section class="bookshelf-stats-strip" aria-label="Reading statistics">
+        <div class="bookshelf-stat-card">
+            <div class="bookshelf-stat-label">Books Started</div>
+            <div class="bookshelf-stat-val">{{ stats.started_books }}</div>
+            <div class="bookshelf-stat-note">Unique titles opened</div>
+        </div>
+        <div class="bookshelf-stat-card">
+            <div class="bookshelf-stat-label">Reading Sessions</div>
+            <div class="bookshelf-stat-val">{{ stats.total_sessions }}</div>
+            <div class="bookshelf-stat-note">Recorded reader opens</div>
+        </div>
+        <div class="bookshelf-stat-card">
+            <div class="bookshelf-stat-label">Average Progress</div>
+            <div class="bookshelf-stat-val">{{ stats.avg_completion|round(1) }}%</div>
+            <div class="bookshelf-stat-note">Across opened books</div>
+        </div>
+        <div class="bookshelf-stat-card">
+            <div class="bookshelf-stat-label">Saved Bookmarks</div>
+            <div class="bookshelf-stat-val">{{ stats.total_bookmarks }}</div>
+            <div class="bookshelf-stat-note">Across your digital books</div>
+        </div>
+    </section>
+
+    <!-- Section Switcher (JS hooks preserved verbatim) -->
+    <div class="bookshelf-tabs" role="navigation" aria-label="Filter bookshelf sections">
+        <button type="button" class="bookshelf-tab-btn is-active" data-shelf-filter="all" aria-pressed="true">All Sections</button>
+        <button type="button" class="bookshelf-tab-btn" data-shelf-filter="continue" aria-pressed="false">Continue Reading ({{ in_progress|length }})</button>
+        <button type="button" class="bookshelf-tab-btn" data-shelf-filter="saved" aria-pressed="false">Saved Books ({{ saved_books|length }})</button>
+        <button type="button" class="bookshelf-tab-btn" data-shelf-filter="history" aria-pressed="false">Reading History ({{ reading_history|length }})</button>
+        <button type="button" class="bookshelf-tab-btn" data-shelf-filter="bookmarks" aria-pressed="false">My Bookmarks ({{ bookmarks|length }})</button>
+        <button type="button" class="bookshelf-tab-btn" data-shelf-filter="completed" aria-pressed="false">Completed ({{ completed_books|length }})</button>
+    </div>
+
+    <!-- B. Continue Reading -->
+    <section class="bookshelf-section" data-shelf-section="continue" aria-labelledby="secContinue">
+        <div class="bookshelf-section-head">
+            <div>
+                <h3 id="secContinue">Continue Reading</h3>
+                <p>Books currently in progress, ordered by most recently read.</p>
+            </div>
+            <span class="bookshelf-count-badge">{{ in_progress|length }} active</span>
+        </div>
+
+        {% if in_progress %}
+            <div class="bookshelf-card-grid">
+                {% for book in in_progress %}
+                    {% set pct = [book.completion_percentage|float, 100]|min %}
+                    <article class="bookshelf-card">
+                        <div class="bookshelf-card-top">
+                            <div class="eb-cover-mat eb-cover-mat--compact">
+                                <img src="{{ cover_url_for(book.cover_image) }}"
+                                     alt="Cover of {{ book.title }}"
+                                     loading="lazy"
+                                     onerror="this.onerror=null;this.src='{{ default_cover_url }}';">
+                            </div>
+                            <div class="bookshelf-card-info">
+                                <h4 class="bookshelf-card-title">{{ book.title }}</h4>
+                                <p class="bookshelf-card-author">By {{ book.author }}</p>
+                                <div class="bookshelf-card-meta">Last read: {{ book.last_opened_at[:10] }}</div>
+                                <div class="bookshelf-progress-wrap">
+                                    <div class="bookshelf-progress-meta">
+                                        <span>Page {{ book.current_page }}{% if book.page_count %} of {{ book.page_count }}{% endif %}</span>
+                                        <span>{{ book.completion_percentage|round(0)|int }}%</span>
+                                    </div>
+                                    <div class="eb-progress-track">
+                                        <div class="eb-progress-fill" style="width: {{ pct }}%;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bookshelf-card-actions">
+                            <a href="{{ url_for('read_ebook', ebook_id=book.ebook_id) }}" class="eb-btn-primary">
+                                Resume Reading
+                            </a>
+                            <a href="{{ url_for('ebook_detail', ebook_id=book.ebook_id) }}" class="eb-btn-secondary">
+                                Details
+                            </a>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="eb-empty-state">
+                <p>No in-progress E-Books right now. Open a book from the digital catalogue to begin reading.</p>
+                <a href="{{ url_for('ebook_library') }}" class="eb-btn-primary">Browse E-Books</a>
+            </div>
+        {% endif %}
+    </section>
+
+    <!-- C. My Saved Books -->
+    <section class="bookshelf-section" data-shelf-section="saved" aria-labelledby="secSaved">
+        <div class="bookshelf-section-head">
+            <div>
+                <h3 id="secSaved">My Saved Books</h3>
+                <p>Titles bookmarked to your personal reading list.</p>
+            </div>
+            <span class="bookshelf-count-badge">{{ saved_books|length }} saved</span>
+        </div>
+
+        {% if saved_books %}
+            <div class="bookshelf-card-grid">
+                {% for book in saved_books %}
+                    <article class="bookshelf-card">
+                        <div class="bookshelf-card-top">
+                            <div class="eb-cover-mat eb-cover-mat--compact">
+                                <img src="{{ cover_url_for(book.cover_image) }}"
+                                     alt="Cover of {{ book.title }}"
+                                     loading="lazy"
+                                     onerror="this.onerror=null;this.src='{{ default_cover_url }}';">
+                            </div>
+                            <div class="bookshelf-card-info">
+                                <h4 class="bookshelf-card-title">{{ book.title }}</h4>
+                                <p class="bookshelf-card-author">{{ book.author }}</p>
+                                <div class="bookshelf-card-meta">{{ book.category }} &bull; Saved {{ book.saved_at[:10] }}</div>
+                                {% if not book.is_available %}
+                                    <span class="eb-badge eb-badge--neutral">Unavailable</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="bookshelf-card-actions">
+                            {% if book.is_available %}
+                                <a href="{{ url_for('read_ebook', ebook_id=book.ebook_id) }}" class="eb-btn-primary">
+                                    Read
+                                </a>
+                                <a href="{{ url_for('ebook_detail', ebook_id=book.ebook_id) }}" class="eb-btn-secondary">
+                                    Details
+                                </a>
+                            {% endif %}
+                            <form method="POST"
+                                  action="{{ url_for('toggle_ebook_shelf', ebook_id=book.ebook_id) }}"
+                                  data-confirm="Remove this book from your saved bookshelf? Your reading history and bookmarks will be preserved.">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <input type="hidden" name="next_view" value="bookshelf">
+                                <button type="submit" class="eb-btn-danger">Remove from Bookshelf</button>
+                            </form>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="eb-empty-state">
+                <p>Your saved bookshelf is empty. Click Save on any digital book to add it here.</p>
+                <a href="{{ url_for('ebook_library') }}" class="eb-btn-primary">Explore Collection</a>
+            </div>
+        {% endif %}
+    </section>
+
+    <!-- D. Reading History -->
+    <section class="bookshelf-section" data-shelf-section="history" aria-labelledby="secHistory">
+        <div class="bookshelf-section-head">
+            <div>
+                <h3 id="secHistory">Reading History</h3>
+                <p>Recent E-Books you opened, sorted by most recent session.</p>
+            </div>
+            <span class="bookshelf-count-badge">{{ reading_history|length }} record{{ '' if reading_history|length == 1 else 's' }}</span>
+        </div>
+
+        {% if reading_history %}
+            <div class="bookshelf-list">
+                {% for item in reading_history %}
+                    <div class="eb-ledger-row">
+                        <div class="bookshelf-list-left">
+                            <div class="eb-cover-mat eb-cover-mat--thumb">
+                                <img src="{{ cover_url_for(item.cover_image) }}"
+                                     alt="Cover of {{ item.title }}"
+                                     loading="lazy"
+                                     onerror="this.onerror=null;this.src='{{ default_cover_url }}';">
+                            </div>
+                            <div class="bookshelf-list-meta">
+                                <h4>{{ item.title }}</h4>
+                                <p>
+                                    {{ item.author }} &bull;
+                                    First opened: {{ item.first_opened_at[:10] }} &bull;
+                                    Last opened: {{ item.last_opened_at[:10] }} &bull;
+                                    {{ item.reading_sessions }} session{{ '' if item.reading_sessions == 1 else 's' }} &bull;
+                                    Page {{ item.current_page }}{% if item.page_count %} of {{ item.page_count }}{% endif %} ({{ item.completion_percentage|round(0)|int }}%)
+                                </p>
+                            </div>
+                        </div>
+                        <div class="bookshelf-list-right">
+                            {% if item.is_available %}
+                                <a href="{{ url_for('read_ebook', ebook_id=item.ebook_id) }}" class="eb-btn-primary">Reopen</a>
+                                <a href="{{ url_for('ebook_detail', ebook_id=item.ebook_id) }}" class="eb-btn-secondary">Details</a>
+                            {% else %}
+                                <span class="eb-badge eb-badge--neutral">Unavailable</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="eb-empty-state">
+                <p>No reading history recorded yet.</p>
+            </div>
+        {% endif %}
+    </section>
+
+    <!-- E. My Bookmarks -->
+    <section class="bookshelf-section" data-shelf-section="bookmarks" aria-labelledby="secBookmarks">
+        <div class="bookshelf-section-head">
+            <div>
+                <h3 id="secBookmarks">My Bookmarks</h3>
+                <p>Page bookmarks saved across your digital books.</p>
+            </div>
+            <span class="bookshelf-count-badge">{{ bookmarks|length }} bookmark{{ '' if bookmarks|length == 1 else 's' }}</span>
+        </div>
+
+        {% if bookmarks %}
+            <div class="bookshelf-list">
+                {% for bm in bookmarks %}
+                    <div class="eb-ledger-row">
+                        <div class="bookshelf-list-left">
+                            <div class="eb-cover-mat eb-cover-mat--thumb">
+                                <img src="{{ cover_url_for(bm.cover_image) }}"
+                                     alt="Cover of {{ bm.title }}"
+                                     loading="lazy"
+                                     onerror="this.onerror=null;this.src='{{ default_cover_url }}';">
+                            </div>
+                            <div class="bookshelf-list-meta">
+                                <h4>{{ bm.title }} &mdash; Page {{ bm.page_number }}</h4>
+                                <p>
+                                    {% if bm.label %}{{ bm.label }} &bull; {% endif %}
+                                    Saved: {{ bm.created_at[:10] }}
+                                </p>
+                                {% if bm.note %}
+                                    <p class="bookshelf-bookmark-note">{{ bm.note }}</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="bookshelf-list-right">
+                            {% if bm.is_available %}
+                                <a href="{{ url_for('read_ebook', ebook_id=bm.ebook_id, page=bm.page_number) }}" class="eb-btn-primary">
+                                    Open Bookmark
+                                </a>
+                            {% else %}
+                                <span class="eb-badge eb-badge--neutral">Unavailable</span>
+                            {% endif %}
+                            <form method="POST"
+                                  action="{{ url_for('delete_ebook_bookmark_route', ebook_id=bm.ebook_id, bookmark_id=bm.bookmark_id) }}"
+                                  data-confirm="Delete bookmark on page {{ bm.page_number }}?">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <input type="hidden" name="next_view" value="bookshelf">
+                                <button type="submit" class="eb-btn-danger">Delete Bookmark</button>
+                            </form>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="eb-empty-state">
+                <p>No bookmarks saved yet. Use Bookmark Page inside the E-Book reader to save important pages.</p>
+            </div>
+        {% endif %}
+    </section>
+
+    <!-- F. Completed Books -->
+    <section class="bookshelf-section" data-shelf-section="completed" aria-labelledby="secCompleted">
+        <div class="bookshelf-section-head">
+            <div>
+                <h3 id="secCompleted">Completed Books</h3>
+                <p>E-Books whose saved reading progress reached 100%.</p>
+            </div>
+            <span class="bookshelf-count-badge">{{ completed_books|length }} completed</span>
+        </div>
+
+        {% if completed_books %}
+            <div class="bookshelf-card-grid">
+                {% for book in completed_books %}
+                    <article class="bookshelf-card">
+                        <div class="bookshelf-card-top">
+                            <div class="eb-cover-mat eb-cover-mat--compact">
+                                <img src="{{ cover_url_for(book.cover_image) }}"
+                                     alt="Cover of {{ book.title }}"
+                                     loading="lazy"
+                                     onerror="this.onerror=null;this.src='{{ default_cover_url }}';">
+                            </div>
+                            <div class="bookshelf-card-info">
+                                <h4 class="bookshelf-card-title">{{ book.title }}</h4>
+                                <p class="bookshelf-card-author">{{ book.author }}</p>
+                                <div class="bookshelf-card-meta">Completed: {{ book.completed_at[:10] }}</div>
+                                <div class="eb-progress-track" aria-hidden="true">
+                                    <div class="eb-progress-fill is-complete" style="width: 100%;"></div>
+                                </div>
+                                <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px;">
+                                    <span class="eb-badge eb-badge--approved">100% Completed</span>
+                                    {% if not book.is_available %}
+                                        <span class="eb-badge eb-badge--neutral">Unavailable</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bookshelf-card-actions">
+                            {% if book.is_available %}
+                                <a href="{{ url_for('read_ebook', ebook_id=book.ebook_id) }}" class="eb-btn-primary">
+                                    Reopen
+                                </a>
+                                <a href="{{ url_for('ebook_detail', ebook_id=book.ebook_id) }}" class="eb-btn-secondary">
+                                    Details
+                                </a>
+                            {% else %}
+                                <span class="eb-badge eb-badge--neutral">No longer available to open</span>
+                            {% endif %}
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="eb-empty-state">
+                <p>You have not completed any digital books yet. Reach the final page in the reader to complete a title.</p>
+            </div>
+        {% endif %}
+    </section>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/ebook_bookshelf.js') }}" defer></script>
+{% endblock %}

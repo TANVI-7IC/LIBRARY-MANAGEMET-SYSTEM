@@ -1,0 +1,177 @@
+{% if session.get('username') and ai_allowed_modes %}
+{% set _ai_csrf = csrf_token() if csrf_token is callable else csrf_token %}
+{% set _ai_ebook_id = book.ebook_id if (book is defined and book and book.ebook_id is defined) else '' %}
+{% set _ai_ebook_title = book.title if (book is defined and book and book.title is defined) else '' %}
+{% set _ai_page = progress.current_page if (progress is defined and progress and progress.current_page is defined) else '' %}
+{% set _ai_default_mode = 'study' if _ai_ebook_id else ('admin' if session.get('role') in ('Admin', 'Librarian', 'Staff') else 'librarian') %}
+
+<div id="smartlibAiRoot"
+     class="smartlib-ai-root"
+     data-csrf-token="{{ _ai_csrf }}"
+     data-role="{{ session.get('role', 'Member') }}"
+     data-default-mode="{{ _ai_default_mode }}"
+     data-allowed-modes='{{ ai_allowed_modes|tojson }}'
+     data-ebook-id="{{ _ai_ebook_id }}"
+     data-ebook-title="{{ _ai_ebook_title }}"
+     data-initial-page="{{ _ai_page }}"
+     data-chat-url="{{ url_for('ai_chat') }}"
+     data-sessions-url="{{ url_for('ai_sessions_list') }}"
+     data-session-detail-template="{{ url_for('ai_session_detail', session_id='__SID__') }}"
+     data-session-clear-template="{{ url_for('ai_session_clear', session_id='__SID__') }}"
+     data-suggestions-url="{{ url_for('ai_suggestions') }}"
+     data-feedback-url="{{ url_for('ai_feedback_route') }}">
+
+    <!-- Floating Launcher Button -->
+    <button type="button"
+            id="smartlibAiLauncher"
+            class="smartlib-ai-launcher"
+            aria-label="Open SmartLib AI assistant"
+            aria-expanded="false"
+            aria-controls="smartlibAiPanel">
+        <span class="smartlib-ai-launcher-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 4.7L18.6 9.6l-4.7 1.9L12 16.2l-1.9-4.7L5.4 9.6l4.7-1.9L12 3z"/>
+                <path d="M5 18.5h14"/>
+            </svg>
+        </span>
+        <span class="smartlib-ai-launcher-text">SmartLib AI</span>
+    </button>
+
+    <!-- Floating / Expandable Chat Panel -->
+    <section id="smartlibAiPanel"
+             class="smartlib-ai-panel"
+             role="dialog"
+             aria-modal="false"
+             aria-labelledby="smartlibAiHeading"
+             hidden>
+
+        <header class="smartlib-ai-header">
+            <div class="smartlib-ai-brand">
+                <span class="smartlib-ai-avatar" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 3l1.8 4.4L18.2 9.2l-4.4 1.8L12 15.4l-1.8-4.4L5.8 9.2l4.4-1.8L12 3z"/>
+                    </svg>
+                </span>
+                <div class="smartlib-ai-brand-copy">
+                    <h2 id="smartlibAiHeading">SmartLib AI</h2>
+                    <p id="smartlibAiSubtitle">
+                        {% if _ai_ebook_id %}
+                            Study Context: {{ _ai_ebook_title|truncate(32, True, '...') }}
+                        {% elif session.get('role') in ('Admin', 'Librarian', 'Staff') %}
+                            Staff &amp; Catalogue Assistant
+                        {% else %}
+                            Intelligent Library Companion
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+
+            <div class="smartlib-ai-hdr-actions">
+                <button type="button" id="smartlibAiHistoryBtn" class="smartlib-ai-icon-btn" title="Recent conversations" aria-label="Toggle conversation history" aria-expanded="false">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                        <path d="M3 3v5h5"/>
+                        <path d="M12 7v5l3 2"/>
+                    </svg>
+                </button>
+                <button type="button" id="smartlibAiNewBtn" class="smartlib-ai-icon-btn" title="New conversation" aria-label="Start new conversation">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="12" y1="5" x2="12" y2="19"/>
+                        <line x1="5" y1="12" x2="19" y2="12"/>
+                    </svg>
+                </button>
+                <button type="button" id="smartlibAiClearBtn" class="smartlib-ai-icon-btn" title="Clear current conversation" aria-label="Clear current conversation">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="3 6 5 6 21 6"/>
+                        <path d="M8 6V4h8v2"/>
+                        <path d="M19 6l-1 14H6L5 6"/>
+                    </svg>
+                </button>
+                <button type="button" id="smartlibAiExpandBtn" class="smartlib-ai-icon-btn" title="Expand chat window" aria-label="Expand chat window" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="15 3 21 3 21 9"/>
+                        <polyline points="9 21 3 21 3 15"/>
+                        <line x1="21" y1="3" x2="14" y2="10"/>
+                        <line x1="3" y1="21" x2="10" y2="14"/>
+                    </svg>
+                </button>
+                <button type="button" id="smartlibAiCloseBtn" class="smartlib-ai-icon-btn" title="Close SmartLib AI" aria-label="Close SmartLib AI">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Role-Scoped Mode Bar -->
+        <nav class="smartlib-ai-modes" aria-label="Assistant mode">
+            {% set _mode_labels = {'librarian': 'Librarian', 'study': 'Study', 'companion': 'Companion', 'admin': 'Admin'} %}
+            {% for m in ai_allowed_modes %}
+                <button type="button"
+                        class="smartlib-ai-mode-pill{% if m == _ai_default_mode %} is-active{% endif %}"
+                        data-ai-mode="{{ m }}"
+                        aria-pressed="{{ 'true' if m == _ai_default_mode else 'false' }}">
+                    {{ _mode_labels.get(m, m|title) }}
+                </button>
+            {% endfor %}
+        </nav>
+
+        <!-- Inline History Drawer -->
+        <div id="smartlibAiHistoryDrawer" class="smartlib-ai-history" hidden aria-label="Saved conversation history">
+            <div class="smartlib-ai-history-head">
+                <span>Your Past Conversations</span>
+                <button type="button" id="smartlibAiCloseHistoryBtn" class="smartlib-ai-text-btn">Done</button>
+            </div>
+            <div id="smartlibAiHistoryList" class="smartlib-ai-history-list"></div>
+        </div>
+
+        <!-- Inline Clear Confirm Banner -->
+        <div id="smartlibAiClearConfirm" class="smartlib-ai-confirm" hidden role="alertdialog" aria-label="Confirm clearing conversation">
+            <span>Clear this conversation?</span>
+            <div class="smartlib-ai-confirm-actions">
+                <button type="button" id="smartlibAiClearCancel" class="smartlib-ai-text-btn">Cancel</button>
+                <button type="button" id="smartlibAiClearConfirmBtn" class="smartlib-ai-danger-btn">Clear</button>
+            </div>
+        </div>
+
+        <!-- Error / Status Banner -->
+        <div id="smartlibAiAlert" class="smartlib-ai-alert" hidden role="status" aria-live="polite"></div>
+
+        <!-- Messages Viewport -->
+        <div id="smartlibAiMessages" class="smartlib-ai-messages" role="log" aria-live="polite">
+            <div id="smartlibAiWelcome" class="smartlib-ai-welcome">
+                <div class="smartlib-ai-welcome-badge">SmartLib AI Assistant</div>
+                <p>Ask about books, live catalogue availability, E-Book study topics, reading goals{% if 'admin' in ai_allowed_modes %}, or library statistics{% endif %}.</p>
+            </div>
+        </div>
+
+        <!-- Typing Indicator -->
+        <div id="smartlibAiTyping" class="smartlib-ai-typing" hidden aria-live="polite">
+            <span class="smartlib-ai-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span>SmartLib AI is thinking...</span>
+        </div>
+
+        <!-- Suggested Starter Prompts -->
+        <div id="smartlibAiSuggestions" class="smartlib-ai-suggestions" aria-label="Suggested questions"></div>
+
+        <!-- Composer -->
+        <form id="smartlibAiForm" class="smartlib-ai-composer">
+            <label for="smartlibAiInput" class="smartlib-ai-sr-only">Ask SmartLib AI</label>
+            <textarea id="smartlibAiInput"
+                      class="smartlib-ai-input"
+                      rows="1"
+                      maxlength="1500"
+                      placeholder="Ask SmartLib AI a question..."></textarea>
+            <button type="submit" id="smartlibAiSendBtn" class="smartlib-ai-send-btn" aria-label="Send message">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="22" y1="2" x2="11" y2="13"/>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                </svg>
+            </button>
+        </form>
+    </section>
+</div>
+
+<script src="{{ url_for('static', filename='js/ai_assistant.js') }}" defer></script>
+{% endif %}

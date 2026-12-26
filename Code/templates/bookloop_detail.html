@@ -1,0 +1,190 @@
+{% extends "bookloop_base.html" %}
+{% block title %}{{ listing.title }}{% endblock %}
+{% block content %}
+<div class="bl-page-head">
+    <div>
+        <h2>{{ listing.title }}</h2>
+        <p>by {{ listing.author }} &bull; Listing ID: {{ listing.listing_id }}</p>
+    </div>
+    <a class="bl-btn bl-btn-outline" href="{{ url_for('bookloop_marketplace') }}">Back to Marketplace</a>
+</div>
+
+<div class="bl-two-col">
+    <div>
+        <div class="bl-panel">
+            <div style="display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start;">
+                <img class="bl-cover-detail" src="{{ cover_url_for(listing.cover_image) }}"
+                     onerror="this.onerror=null;this.src='{{ default_cover_url }}';"
+                     alt="Cover for {{ listing.title }}">
+                <div style="flex:1;min-width:220px;">
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+                        <span class="bl-badge badge-{{ listing.listing_type|lower }}">{{ listing.listing_type }}</span>
+                        <span class="bl-badge badge-pending">{{ listing.condition }}</span>
+                        <span class="bl-badge badge-{{ listing.status|lower }}">{{ listing.status }}</span>
+                    </div>
+                    <div class="bl-price" style="font-size:24px;margin-bottom:12px;">
+                        {% if listing.listing_type == 'Exchange' %}
+                            Available for Book Exchange
+                        {% else %}
+                            &#8377;{{ '%.2f'|format(listing.price) }}
+                            {% if listing.listing_type == 'Both' %}
+                                <span style="font-size:13px;font-weight:600;color:#64748b;">(or Exchange)</span>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                    <p style="margin:6px 0;font-size:14px;"><strong>Category:</strong> {{ listing.category }}</p>
+                    {% if listing.isbn %}
+                    <p style="margin:6px 0;font-size:14px;"><strong>ISBN:</strong> {{ listing.isbn }}</p>
+                    {% endif %}
+                    <p style="margin:6px 0;font-size:14px;"><strong>Listed On:</strong> {{ listing.created_at[:10] }}</p>
+                    {% if listing.description %}
+                    <div style="margin-top:14px;padding:12px;background:#f8fafc;border-radius:10px;font-size:14px;">
+                        {{ listing.description }}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        {% if related_listings %}
+        <div class="bl-panel">
+            <h3 style="margin-top:0;">Related Books</h3>
+            <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;">
+                {% for rel in related_listings %}
+                <a href="{{ url_for('bookloop_listing_detail', listing_id=rel.listing_id) }}"
+                   style="display:flex;gap:10px;align-items:center;padding:10px;border:1px solid #e2e8f0;border-radius:12px;text-decoration:none;color:inherit;background:#f8fafc;">
+                    <img class="bl-cover-sm" src="{{ cover_url_for(rel.cover_image) }}"
+                         onerror="this.onerror=null;this.src='{{ default_cover_url }}';"
+                         alt="{{ rel.title }}">
+                    <div style="min-width:0;">
+                        <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ rel.title }}</div>
+                        <div style="font-size:12px;color:#64748b;">{{ rel.author }}</div>
+                        <div style="font-size:12px;font-weight:700;color:#0f766e;">
+                            {{ 'Swap Only' if rel.listing_type == 'Exchange' else '₹' ~ '%.2f'|format(rel.price) }}
+                        </div>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div>
+        <div class="bl-panel">
+            <h3 style="margin-top:0;">Member Trust Summary</h3>
+            <p style="margin:4px 0 10px;font-size:14px;">
+                <strong>{{ listing.owner_name }}</strong>
+                {% if listing.owner_trust and listing.owner_trust.verified_member %}
+                <span class="bl-badge badge-active">Verified Library Member</span>
+                {% endif %}
+            </p>
+            {% if listing.owner_trust %}
+            <div style="font-size:13px;color:#475569;display:grid;gap:6px;margin-bottom:12px;">
+                <div>Completed Transactions: <strong>{{ listing.owner_trust.completed_transactions }}</strong></div>
+                <div>Successful Exchanges: <strong>{{ listing.owner_trust.successful_exchanges }}</strong></div>
+                <div>Cancelled After Acceptance: <strong>{{ listing.owner_trust.cancelled_accepted_transactions }}</strong></div>
+                <div>Reported Listings: <strong>{{ listing.owner_trust.reported_listings }}</strong></div>
+                {% if listing.owner_trust.avg_rating %}
+                <div>Feedback Average: <strong>{{ listing.owner_trust.avg_rating }} / 5</strong> ({{ listing.owner_trust.review_count }} reviews)</div>
+                {% endif %}
+            </div>
+            {% endif %}
+            <a class="bl-btn bl-btn-outline bl-btn-sm" href="{{ url_for('bookloop_trust_profile', member_id=listing.owner_member_id) }}">
+                View Full Trust Profile
+            </a>
+        </div>
+
+        {% if listing.owner_member_id == current_member_id %}
+        <div class="bl-panel">
+            <h3 style="margin-top:0;">Manage Your Listing</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                {% if listing.status in ('Active', 'Paused') %}
+                <a class="bl-btn bl-btn-navy bl-btn-sm" href="{{ url_for('bookloop_edit_listing', listing_id=listing.listing_id) }}">Edit Listing</a>
+                <form method="POST" action="{{ url_for('bookloop_listing_status', listing_id=listing.listing_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="{{ 'Paused' if listing.status == 'Active' else 'Active' }}">
+                    <button class="bl-btn bl-btn-warn bl-btn-sm" type="submit">
+                        {{ 'Pause Listing' if listing.status == 'Active' else 'Resume Listing' }}
+                    </button>
+                </form>
+                <form method="POST" action="{{ url_for('bookloop_listing_status', listing_id=listing.listing_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="Withdrawn">
+                    <button class="bl-btn bl-btn-danger bl-btn-sm" type="submit">Withdraw</button>
+                </form>
+                {% else %}
+                <p style="font-size:13px;color:#64748b;margin:0;">This listing is currently {{ listing.status }}.</p>
+                {% endif %}
+            </div>
+        </div>
+        {% elif listing.status == 'Active' and session.get('role') == 'Member' %}
+            {% if listing.listing_type in ('Sale', 'Both') %}
+            <div class="bl-panel">
+                <h3 style="margin-top:0;">Send Purchase Request</h3>
+                <p style="font-size:12px;color:#64748b;margin-top:0;">Offline payment &amp; handover only. Submitting a request does not process payment.</p>
+                <form method="POST" action="{{ url_for('bookloop_listing_detail', listing_id=listing.listing_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="request_type" value="Purchase">
+                    <div class="bl-field" style="margin-bottom:10px;">
+                        <label for="buy_msg">Message to Seller (Optional)</label>
+                        <textarea id="buy_msg" name="message" rows="2" maxlength="500" placeholder="Suggest pickup day at the library desk..."></textarea>
+                    </div>
+                    <button class="bl-btn bl-btn-primary" type="submit" style="width:100%;">Request to Purchase</button>
+                </form>
+            </div>
+            {% endif %}
+
+            {% if listing.listing_type in ('Exchange', 'Both') %}
+            <div class="bl-panel">
+                <h3 style="margin-top:0;">Propose Book Exchange</h3>
+                {% if my_exchange_listings %}
+                <form method="POST" action="{{ url_for('bookloop_listing_detail', listing_id=listing.listing_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="request_type" value="Exchange">
+                    <div class="bl-field" style="margin-bottom:10px;">
+                        <label for="offered_listing_id">Offer One of Your Active Books *</label>
+                        <select id="offered_listing_id" name="offered_listing_id" required>
+                            {% for mine in my_exchange_listings %}
+                            <option value="{{ mine.listing_id }}">{{ mine.title }} ({{ mine.condition }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="bl-field" style="margin-bottom:10px;">
+                        <label for="ex_msg">Proposal Message (Optional)</label>
+                        <textarea id="ex_msg" name="message" rows="2" maxlength="500" placeholder="Why this swap works well..."></textarea>
+                    </div>
+                    <button class="bl-btn bl-btn-navy" type="submit" style="width:100%;">Send Exchange Proposal</button>
+                </form>
+                {% else %}
+                <p style="font-size:13px;color:#64748b;margin:0 0 10px;">List an active Exchange-eligible book first to propose a swap.</p>
+                <a class="bl-btn bl-btn-navy bl-btn-sm" href="{{ url_for('bookloop_exchange') }}">List a Book for Exchange</a>
+                {% endif %}
+            </div>
+            {% endif %}
+
+            <div class="bl-panel">
+                <details>
+                    <summary style="cursor:pointer;font-size:13px;font-weight:700;color:#991b1b;">Report This Listing Privately</summary>
+                    <form method="POST" action="{{ url_for('bookloop_report_listing', listing_id=listing.listing_id) }}" style="margin-top:12px;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="bl-field" style="margin-bottom:8px;">
+                            <label for="reason">Reason</label>
+                            <select id="reason" name="reason" required>
+                                {% for r in report_reasons %}
+                                <option value="{{ r }}">{{ r }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="bl-field" style="margin-bottom:8px;">
+                            <label for="details">Details (Visible only to Admins)</label>
+                            <textarea id="details" name="details" rows="2" maxlength="600"></textarea>
+                        </div>
+                        <button class="bl-btn bl-btn-danger bl-btn-sm" type="submit">Submit Private Report</button>
+                    </form>
+                </details>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

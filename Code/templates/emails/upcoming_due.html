@@ -1,0 +1,22 @@
+{% extends "emails/email_base.html" %}
+
+{% block header_title %}Upcoming Book Due Date Reminder{% endblock %}
+
+{% block email_body %}
+<p style="margin:0 0 16px;">Hello <strong>{{ member_name }}</strong>,</p>
+<p style="margin:0 0 18px;">
+    This is a friendly reminder that your borrowed book is due in <strong>{{ days_remaining }} day{{ 's' if days_remaining != 1 else '' }}</strong>.
+</p>
+
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;margin:0 0 20px;">
+    <tr>
+        <td style="padding:16px 20px;font-size:14px;">
+            <p style="margin:0 0 8px;"><strong>Book Title:</strong> {{ book_title }}</p>
+            <p style="margin:0 0 8px;"><strong>Issue Date:</strong> {{ issue_date }}</p>
+            <p style="margin:0;"><strong>Due Date:</strong> <span style="color:#0f766e;font-weight:700;">{{ due_date }}</span></p>
+        </td>
+    </tr>
+</table>
+
+<p style="margin:0;">Please return or renew the book on or before the due date to avoid late fines.</p>
+{% endblock %}

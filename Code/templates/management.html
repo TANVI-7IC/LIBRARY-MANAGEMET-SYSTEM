@@ -1,4 +1,4 @@
-﻿
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -80,8 +80,59 @@
         }
 
         .management-message {
-            padding: 10px;
-            margin: 10px 0;
+            padding: 12px 15px;
+            margin: 12px 0;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .management-message.success {
+            background: #e2f5e8;
+            color: #17652e;
+            border: 1px solid #bce3c8;
+        }
+
+        .management-message.error {
+            background: #fde8e8;
+            color: #a32121;
+            border: 1px solid #f5c2c2;
+        }
+
+        .report-hero {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .report-eyebrow {
+            color: #0f766e;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            margin: 0 0 6px;
+        }
+
+        .report-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .report-summary-card p {
+            margin: 0;
+            color: #64748b;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .report-summary-card h2 {
+            margin: 8px 0 4px;
+            font-size: 28px;
+            border-bottom: none;
+            padding-bottom: 0;
         }
 
         /* Analytics chart styling */
@@ -398,7 +449,40 @@ table.management-table tbody tr:last-child td,
 <div class="management-container">
 
     <h1>
-        {% if page == 'member_accounts' %}
+        {% if page == 'member_accounts' %}Member Login Accounts
+        {% elif page == 'staff_accounts' %}Staff and Librarian Accounts
+        {% elif page == 'reservations' %}Reservation Management
+        {% elif page == 'fines' %}Fine Management
+        {% elif page == 'reports' %}Library Reports
+        {% else %}Library Analytics{% endif %}
+    </h1>
+
+    <p>Welcome, {{ username }} | Role: {{ role }}</p>
+
+    <nav class="management-nav">
+        <a href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('management', page='reservations') }}">Reservations</a>
+
+        {% if role in ['Admin', 'Librarian'] %}
+            <a href="{{ url_for('management', page='fines') }}">Fine Management</a>
+            <a href="{{ url_for('management', page='reports') }}">Reports</a>
+            <a href="{{ url_for('management', page='analytics') }}">Analytics</a>
+            <a href="{{ url_for('management', page='member_accounts') }}">Member Accounts</a>
+            <a href="{{ url_for('email_notifications_dashboard') }}">Email Notifications</a>
+            {% if role == 'Admin' %}
+                <a href="{{ url_for('management', page='staff_accounts') }}">Staff &amp; Librarian Accounts</a>
+            {% endif %}
+        {% endif %}
+    </nav>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <p class="management-message {{ category }}">{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
+
+
+    {% if page == 'member_accounts' %}
 
         <section class="management-section">
             <h2>Create Member Login Account</h2>
@@ -407,6 +491,7 @@ table.management-table tbody tr:last-child td,
             <form method="POST"
                   action="{{ url_for('management', page='member_accounts') }}"
                   class="management-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                 <input type="text"
                        name="member_id"
@@ -431,38 +516,7 @@ table.management-table tbody tr:last-child td,
             </form>
         </section>
 
-    {% elif page == 'staff_accounts' %}Staff and Librarian Accounts
-        {% elif page == 'reservations' %}Reservation Management
-        {% elif page == 'fines' %}Fine Management
-        {% elif page == 'reports' %}Library Reports
-        {% else %}Library Analytics{% endif %}
-    </h1>
-
-    <p>Welcome, {{ username }} | Role: {{ role }}</p>
-
-    <nav class="management-nav">
-        <a href="{{ url_for('dashboard') }}">Dashboard</a>
-        <a href="{{ url_for('management', page='reservations') }}">Reservations</a>
-
-        {% if role in ['Admin', 'Librarian'] %}
-            <a href="{{ url_for('management', page='fines') }}">Fine Management</a>
-            <a href="{{ url_for('management', page='reports') }}">Reports</a>
-            <a href="{{ url_for('management', page='analytics') }}">Analytics</a>
-            <a href="{{ url_for('management', page='member_accounts') }}">Member Accounts</a>
-            {% if role == 'Admin' %}
-                <a href="{{ url_for('management', page='staff_accounts') }}">Staff & Librarian Accounts</a>
-            {% endif %}
-        {% endif %}
-    </nav>
-
-    {% with messages = get_flashed_messages(with_categories=true) %}
-        {% for category, message in messages %}
-            <p class="management-message">{{ message }}</p>
-        {% endfor %}
-    {% endwith %}
-
-
-    {% if page == 'staff_accounts' %}
+    {% elif page == 'staff_accounts' %}
 
         <section class="management-section">
             <h2>Create Staff or Librarian Account</h2>
@@ -470,6 +524,7 @@ table.management-table tbody tr:last-child td,
             <form method="POST"
                   action="{{ url_for('management', page='staff_accounts') }}"
                   class="management-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                 <input type="text"
                        name="username"
@@ -532,6 +587,18 @@ table.management-table tbody tr:last-child td,
     {% elif page == 'reservations' %}
 
         <section class="management-section">
+            <h2>Reserve Unavailable Book</h2>
+            <form method="POST"
+                  action="{{ url_for('reserve_book_route') }}"
+                  class="management-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="text" name="book_id" placeholder="Book ID" required>
+                <input type="text" name="member_id" placeholder="Member ID" required>
+                <button type="submit" class="action-button">Reserve Book</button>
+            </form>
+        </section>
+
+        <section class="management-section">
             <h2>All Reservations</h2>
 
             {% if data.reservations %}
@@ -567,6 +634,7 @@ table.management-table tbody tr:last-child td,
                         <td>
                             {% if reservation.status in ['Waiting', 'Ready'] %}
                             <form method="POST">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                 <input type="hidden"
                                        name="reservation_id"
                                        value="{{ reservation.reservation_id }}">
@@ -577,7 +645,7 @@ table.management-table tbody tr:last-child td,
                                 </button>
                             </form>
                             {% else %}
-                                â€”
+                                &mdash;
                             {% endif %}
                         </td>
                         {% endif %}
@@ -605,6 +673,8 @@ table.management-table tbody tr:last-child td,
                         <th>Book</th>
                         <th>Member</th>
                         <th>Total Fine</th>
+                        <th>Paid</th>
+                        <th>Pending</th>
                         <th>Record Payment</th>
                     </tr>
                 </thead>
@@ -615,10 +685,13 @@ table.management-table tbody tr:last-child td,
                         <td>{{ transaction.transaction_id }}</td>
                         <td>{{ transaction.title }}</td>
                         <td>{{ transaction.member_name }}</td>
-                        <td>Rs. {{ transaction.fine_amount }}</td>
+                        <td>Rs. {{ "%.2f"|format(transaction.fine_amount or 0) }}</td>
+                        <td>Rs. {{ "%.2f"|format(transaction.amount_paid or 0) }}</td>
+                        <td>Rs. {{ "%.2f"|format(transaction.pending_amount or 0) }}</td>
 
                         <td>
                             <form method="POST" class="management-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                                 <input type="hidden"
                                        name="transaction_id"
@@ -627,6 +700,7 @@ table.management-table tbody tr:last-child td,
                                 <input type="number"
                                        name="amount_paid"
                                        min="0.01"
+                                       max="{{ transaction.pending_amount }}"
                                        step="0.01"
                                        placeholder="Amount"
                                        required>
@@ -796,9 +870,30 @@ table.management-table tbody tr:last-child td,
                     {% endfor %}
                 </tbody>
             </table>
-            <h3>Monthly Borrowing Forecast</h3>
-            <p>Forecast unavailable because historical borrowing records are insufficient. Forecasting will activate when real transaction history becomes available.</p>
-            <p><strong>Current status:</strong> Awaiting historical borrowing data.</p>
+            <h3>Monthly Borrowing Activity</h3>
+            {% if data.monthly_borrowing %}
+            <table class="management-table">
+                <thead>
+                    <tr>
+                        <th>Month</th>
+                        <th>Books Borrowed</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in data.monthly_borrowing %}
+                    <tr>
+                        <td>{{ row.month }}</td>
+                        <td>{{ row.borrow_count }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% if data.monthly_borrowing|length < 2 %}
+                <p><strong>Forecast status:</strong> At least 2 months of transaction history are needed to compute a borrowing trend forecast.</p>
+            {% endif %}
+            {% else %}
+            <p>Forecast unavailable because no borrowing transactions have been recorded yet.</p>
+            {% endif %}
             <h3>Low Stock Alerts</h3>
             {% if data.low_stock %}
             <table class="management-table">

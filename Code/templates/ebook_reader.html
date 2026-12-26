@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ book.title }} | E-Book Reader</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ebook_reader.css') }}">
+    {% if session.get('username') %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ai_assistant.css') }}">
+    {% endif %}
+</head>
+<body class="reader-body">
+<div id="ebookReaderApp"
+     class="reader-app eb-reader-editorial"
+     data-ebook-id="{{ book.ebook_id }}"
+     data-total-pages="{{ book.total_pages }}"
+     data-initial-page="{{ progress.current_page }}"
+     data-download-allowed="{{ book.download_allowed }}"
+     data-csrf-token="{{ csrf_token }}"
+     data-page-url-template="{{ url_for('render_ebook_page', ebook_id=book.ebook_id, page_number='999999') }}"
+     data-search-url="{{ url_for('search_ebook', ebook_id=book.ebook_id) }}"
+     data-progress-url="{{ url_for('update_ebook_progress_route', ebook_id=book.ebook_id) }}"
+     data-bookmarks-url="{{ url_for('ebook_bookmarks_route', ebook_id=book.ebook_id) }}"
+     data-delete-bookmark-template="{{ url_for('delete_ebook_bookmark_route', ebook_id=book.ebook_id, bookmark_id='999999') }}">
+
+    <!-- Reader Header -->
+    <header class="reader-header">
+        <div class="reader-header-left">
+            <a href="{{ url_for('ebook_detail', ebook_id=book.ebook_id) }}" class="reader-back-btn" aria-label="Back to Book Details">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <line x1="19" y1="12" x2="5" y2="12"/>
+                    <polyline points="12 19 5 12 12 5"/>
+                </svg>
+                <span class="hdr-hide-sm">Back to Details</span>
+                <span class="hdr-show-sm">Details</span>
+            </a>
+            <div class="reader-book-meta">
+                <h1 class="reader-book-title">{{ book.title }}</h1>
+                <p class="reader-book-author">By {{ book.author }} &bull; {{ book.category }}</p>
+            </div>
+        </div>
+
+        <div class="reader-header-right">
+            <div class="reader-progress-widget" aria-live="polite">
+                <div class="reader-progress-labels">
+                    <span id="headerProgressText">Page {{ progress.current_page }} of {{ book.total_pages }} ({{ progress.completion_percentage|round(0)|int }}%)</span>
+                </div>
+                <div class="reader-progress-track" aria-hidden="true">
+                    <div id="headerProgressFill" class="reader-progress-fill" style="width: {{ [progress.completion_percentage|float, 100]|min }}%;"></div>
+                </div>
+            </div>
+
+            <button type="button" id="headerBookmarkBtn" class="reader-hdr-btn" title="Open bookmarks panel" aria-label="Open bookmarks panel">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M6 3h12v18l-6-4.5L6 21V3z"/>
+                </svg>
+                <span>Bookmarks (<span id="bookmarkCountBadge">{{ bookmarks|length }}</span>)</span>
+            </button>
+
+            {% if book.download_allowed %}
+                <a href="{{ url_for('download_ebook', ebook_id=book.ebook_id) }}" class="reader-hdr-btn reader-hdr-download" aria-label="Download PDF">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M12 4v11"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <path d="M4 17v3h16v-3"/>
+                    </svg>
+                    <span class="hdr-hide-sm">Download PDF</span>
+                    <span class="hdr-show-sm">PDF</span>
+                </a>
+            {% else %}
+                <span class="reader-restricted-badge" title="Original PDF downloads are disabled by the library">
+                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                        <rect x="5" y="11" width="14" height="10" rx="2"/>
+                        <path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+                    </svg>
+                    <span class="hdr-hide-sm">Read-Only Edition</span>
+                    <span class="hdr-show-sm">Read-Only</span>
+                </span>
+            {% endif %}
+
+            <button type="button" id="fullscreenBtn" class="reader-hdr-btn" title="Toggle fullscreen" aria-label="Toggle fullscreen">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <polyline points="15 3 21 3 21 9"/>
+                    <polyline points="9 21 3 21 3 15"/>
+                    <line x1="21" y1="3" x2="14" y2="10"/>
+                    <line x1="3" y1="21" x2="10" y2="14"/>
+                </svg>
+                <span class="hdr-hide-sm">Fullscreen</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Reader Toolbar -->
+    <div class="reader-toolbar" role="toolbar" aria-label="PDF reader controls">
+        <div class="toolbar-group toolbar-nav">
+            <button type="button" id="prevPageBtn" class="tb-btn" aria-label="Previous page" title="Previous page">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <polyline points="15 18 9 12 15 6"/>
+                </svg>
+                <span class="tb-hide-sm">Prev</span>
+            </button>
+
+            <label for="pageJumpInput" class="sr-only">Current page number</label>
+            <div class="page-counter-wrap">
+                <input type="number"
+                       id="pageJumpInput"
+                       class="page-jump-input"
+                       min="1"
+                       max="{{ book.total_pages }}"
+                       value="{{ progress.current_page }}"
+                       aria-label="Go to page number">
+                <span class="page-total-label">/ {{ book.total_pages }}</span>
+            </div>
+
+            <button type="button" id="nextPageBtn" class="tb-btn" aria-label="Next page" title="Next page">
+                <span class="tb-hide-sm">Next</span>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <polyline points="9 18 15 12 9 6"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="toolbar-group toolbar-zoom">
+            <button type="button" id="zoomOutBtn" class="tb-btn tb-btn-icon" aria-label="Zoom out" title="Zoom out">&minus;</button>
+            <span id="zoomLabel" class="zoom-readout" aria-live="polite">Fit Width</span>
+            <button type="button" id="zoomInBtn" class="tb-btn tb-btn-icon" aria-label="Zoom in" title="Zoom in">+</button>
+            <button type="button" id="fitWidthBtn" class="tb-btn tb-btn-active" title="Fit page to reading area width">Fit<span class="tb-hide-sm"> Width</span></button>
+        </div>
+
+        <form id="readerSearchForm" class="toolbar-group toolbar-search" role="search">
+            <label for="searchQueryInput" class="sr-only">Search text within document</label>
+            <input type="search"
+                   id="searchQueryInput"
+                   class="toolbar-search-input"
+                   maxlength="120"
+                   placeholder="Search within book...">
+            <button type="submit" id="searchSubmitBtn" class="tb-btn tb-btn-accent">Find</button>
+        </form>
+
+        <div class="toolbar-group toolbar-tools">
+            <button type="button" id="bookmarkCurrentBtn" class="tb-btn" title="Bookmark current page" aria-label="Bookmark current page">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M6 3h12v18l-6-4.5L6 21V3z"/>
+                </svg>
+                <span class="tb-hide-sm">Bookmark Page</span>
+            </button>
+
+            <button type="button" id="togglePanelBtn" class="tb-btn" aria-expanded="false" aria-controls="readerDrawer">
+                <span>Panel</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="readerToast" class="reader-toast" hidden role="status" aria-live="polite"></div>
+
+    <!-- Main Scrollable Reading Area + Side Panel -->
+    <div class="reader-workspace">
+        <main id="readerViewport" class="reader-viewport" tabindex="0" aria-label="Document pages">
+            <div id="readerPagesContainer" class="reader-pages-container">
+                {% for page_num in range(1, book.total_pages + 1) %}
+                    <section class="reader-page-slot"
+                             id="pageSlot-{{ page_num }}"
+                             data-page="{{ page_num }}"
+                             aria-label="Page {{ page_num }}">
+                        <div class="reader-page-caption">
+                            <span>Page {{ page_num }} of {{ book.total_pages }}</span>
+                            <span class="page-bookmark-flag" data-bookmark-flag="{{ page_num }}" hidden>Bookmarked</span>
+                        </div>
+                        <div class="reader-page-frame is-loading">
+                            <div class="page-loading-overlay">
+                                <span class="loading-dot" aria-hidden="true"></span>
+                                <span>Loading page {{ page_num }}...</span>
+                            </div>
+                            <div class="page-error-overlay" hidden>
+                                <p>Could not render page {{ page_num }}.</p>
+                                <button type="button" class="retry-page-btn" data-retry-page="{{ page_num }}">Retry</button>
+                            </div>
+                            <img class="reader-page-img"
+                                 data-page="{{ page_num }}"
+                                 alt="Page {{ page_num }} of {{ book.title }}"
+                                 draggable="false">
+                        </div>
+                    </section>
+                {% endfor %}
+            </div>
+        </main>
+
+        <aside id="readerDrawer" class="reader-drawer" hidden aria-label="Bookmarks and document search">
+            <div class="drawer-header">
+                <div class="drawer-tabs" role="tablist">
+                    <button type="button" id="tabBookmarksBtn" class="drawer-tab is-active" role="tab" aria-selected="true">Bookmarks</button>
+                    <button type="button" id="tabSearchBtn" class="drawer-tab" role="tab" aria-selected="false">Search</button>
+                </div>
+                <button type="button" id="closeDrawerBtn" class="drawer-close-btn" aria-label="Close panel">&times;</button>
+            </div>
+
+            <!-- Bookmarks Tab -->
+            <div id="panelBookmarks" class="drawer-body">
+                <form id="addBookmarkForm" class="bookmark-add-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <h3>Add Bookmark</h3>
+                    <div class="bookmark-form-row">
+                        <label for="bookmarkPageInput">Page</label>
+                        <input type="number" id="bookmarkPageInput" name="page_number" min="1" max="{{ book.total_pages }}" value="{{ progress.current_page }}" required>
+                    </div>
+                    <div class="bookmark-form-row">
+                        <label for="bookmarkLabelInput">Label (optional)</label>
+                        <input type="text" id="bookmarkLabelInput" name="label" maxlength="80" placeholder="e.g. Key Formula">
+                    </div>
+                    <div class="bookmark-form-row">
+                        <label for="bookmarkNoteInput">Note (optional)</label>
+                        <textarea id="bookmarkNoteInput" name="note" rows="2" maxlength="300" placeholder="Short reading note..."></textarea>
+                    </div>
+                    <button type="submit" class="drawer-submit-btn">Save Bookmark</button>
+                </form>
+
+                <div class="drawer-section-title">Saved Bookmarks</div>
+                <div id="bookmarksList" class="drawer-list"></div>
+                <div id="bookmarksEmpty" class="drawer-empty" {% if bookmarks %}hidden{% endif %}>
+                    No bookmarks yet. Bookmark important pages to return quickly.
+                </div>
+            </div>
+
+            <!-- Search Tab -->
+            <div id="panelSearch" class="drawer-body" hidden>
+                <div id="searchStatusText" class="search-status-box">
+                    Enter a keyword in the search bar above to search text across all {{ book.total_pages }} pages.
+                </div>
+                <div id="searchResultsList" class="drawer-list"></div>
+            </div>
+        </aside>
+    </div>
+
+</div>
+
+<script id="initialBookmarksData" type="application/json">{{ bookmarks|tojson }}</script>
+<script src="{{ url_for('static', filename='js/ebook_reader.js') }}" defer></script>
+{% if session.get('username') %}
+    {% include 'ai_assistant/chat.html' %}
+{% endif %}
+</body>
+</html>

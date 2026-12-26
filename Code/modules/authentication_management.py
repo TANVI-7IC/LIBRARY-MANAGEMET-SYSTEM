@@ -132,13 +132,15 @@ def register_member_user(member_id, password):
         cursor.execute("""
             SELECT member_id, status, expiry_date
             FROM members
-            WHERE member_id = ?
+            WHERE UPPER(member_id) = UPPER(?)
         """, (member_id,))
 
         member = cursor.fetchone()
 
         if member is None:
             return False, "Member ID does not exist."
+
+        canonical_member_id = member["member_id"]
 
         if (member["status"] or "").strip().lower() != "active":
             return False, "Only active members can receive portal accounts."
@@ -166,7 +168,7 @@ def register_member_user(member_id, password):
             SELECT username
             FROM users
             WHERE LOWER(username) = LOWER(?)
-        """, (member_id,))
+        """, (canonical_member_id,))
 
         if cursor.fetchone():
             return False, "A login account already exists for this Member ID."
@@ -179,7 +181,7 @@ def register_member_user(member_id, password):
             )
             VALUES (?, ?, ?, ?)
         """, (
-            member_id,
+            canonical_member_id,
             password_hash,
             "Member",
             datetime.now().isoformat(timespec="seconds")
@@ -314,7 +316,7 @@ ROLE_PERMISSIONS = {
     ],
 
     "Staff": [
-        "view_books", "search_books",
+        "view_books", "search_books", "issue_return_books",
         "view_transactions", "view_overdue"
     ],
 

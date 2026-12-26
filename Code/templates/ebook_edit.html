@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+
+{% block title %}Edit E-Book | Smart Library{% endblock %}
+{% block heading %}Edit E-Book Metadata &amp; Cover{% endblock %}
+
+{% block extra_head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ebook_editorial.css') }}">
+{% endblock %}
+
+{% block content %}
+
+{% set base_categories = ['Academic', 'Technology', 'Fiction', 'Mystery', 'Romance', 'Fantasy', 'Self-Development', 'Motivation', 'Biography', 'Autobiography', 'Psychology', 'Finance', 'Science', 'Business', 'Other'] %}
+{% set selected_cat = form_data.get('category', '') if form_data else ebook.category %}
+
+<div class="ebook-edit-page eb-editorial" style="display: flex; flex-direction: column; gap: 18px; max-width: 1120px; margin: 0 auto;">
+
+    <div class="eb-breadcrumb" style="margin-bottom: 0;">
+        <a href="{{ url_for('manage_ebooks') }}" class="eb-back-link">&larr; Back to E-Book Management</a>
+    </div>
+
+    <section class="eb-header-band" aria-labelledby="editEditorialTitle">
+        <div class="eb-header-row">
+            <div class="eb-header-copy">
+                <span class="eb-eyebrow">ADMINISTRATION &bull; METADATA EDITOR</span>
+                <h2 id="editEditorialTitle" class="eb-page-heading">{{ ebook.title }}</h2>
+                <p class="eb-header-subtitle">
+                    Update catalogue metadata and cover imagery. Stored PDF documents, reading progress, bookmarks, downloads, and personal bookshelf saves remain intact.
+                </p>
+            </div>
+
+            <div class="eb-manage-badges">
+                <span class="eb-badge eb-badge--{{ ebook.approval_status|lower }}">
+                    {{ ebook.approval_status }}
+                </span>
+                {% if ebook.approval_status == 'Approved' %}
+                    <span class="eb-badge {{ 'eb-badge--published' if ebook.is_published else 'eb-badge--unpublished' }}">
+                        {{ 'Published' if ebook.is_published else 'Unpublished' }}
+                    </span>
+                    {% if ebook.is_featured %}
+                        <span class="eb-badge eb-badge--featured">Featured</span>
+                    {% endif %}
+                {% endif %}
+                <span class="eb-badge {{ 'eb-badge--allowed' if ebook.download_allowed else 'eb-badge--neutral' }}">
+                    {{ 'Downloadable' if ebook.download_allowed else 'Read Online Only' }}
+                </span>
+            </div>
+        </div>
+    </section>
+
+    <form method="POST"
+          action="{{ url_for('edit_ebook', ebook_id=ebook.ebook_id) }}"
+          enctype="multipart/form-data">
+
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="eb-edit-grid">
+
+            <!-- Zone 1: Main Structured Metadata Form -->
+            <div class="eb-edit-main">
+
+                <section class="eb-surface-panel">
+                    <span class="eb-eyebrow">GROUP 1</span>
+                    <h3 class="eb-section-heading" style="margin-bottom: 14px;">Core Book Identity</h3>
+
+                    <div class="eb-form-fields-grid">
+                        <div class="eb-form-group">
+                            <label for="title" class="eb-field-label">Book Title *</label>
+                            <input type="text" id="title" name="title"
+                                   class="eb-input"
+                                   maxlength="200" required
+                                   value="{{ form_data.get('title', '') if form_data else '' }}"
+                                   placeholder="Enter book title">
+                        </div>
+
+                        <div class="eb-form-group">
+                            <label for="author" class="eb-field-label">Author *</label>
+                            <input type="text" id="author" name="author"
+                                   class="eb-input"
+                                   maxlength="150" required
+                                   value="{{ form_data.get('author', '') if form_data else '' }}"
+                                   placeholder="Enter author name">
+                        </div>
+
+                        <div class="eb-form-group">
+                            <label for="category" class="eb-field-label">Category *</label>
+                            <select id="category" name="category" class="eb-select" required>
+                                <option value="">Select category</option>
+                                {% for cat in base_categories %}
+                                    <option value="{{ cat }}" {% if selected_cat == cat %}selected{% endif %}>{{ cat }}</option>
+                                {% endfor %}
+                                {% if selected_cat and selected_cat not in base_categories %}
+                                    <option value="{{ selected_cat }}" selected>{{ selected_cat }}</option>
+                                {% endif %}
+                            </select>
+                        </div>
+
+                        <div class="eb-form-group">
+                            <label for="genre" class="eb-field-label">Genre / Tags</label>
+                            <input type="text" id="genre" name="genre"
+                                   class="eb-input"
+                                   maxlength="80"
+                                   value="{{ form_data.get('genre', '') or '' }}"
+                                   placeholder="e.g. Data Science, Classic (max 80 chars)">
+                            <small class="eb-helper-text">Optional comma-separated tags, maximum 80 characters.</small>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="eb-surface-panel">
+                    <span class="eb-eyebrow">GROUP 2</span>
+                    <h3 class="eb-section-heading" style="margin-bottom: 14px;">Edition &amp; Bibliographic Details</h3>
+
+                    <div class="eb-form-fields-grid">
+                        <div class="eb-form-group">
+                            <label for="publisher" class="eb-field-label">Publisher</label>
+                            <input type="text" id="publisher" name="publisher"
+                                   class="eb-input"
+                                   maxlength="150"
+                                   value="{{ form_data.get('publisher', '') or '' }}"
+                                   placeholder="Enter publisher name">
+                        </div>
+
+                        <div class="eb-form-group">
+                            <label for="publication_year" class="eb-field-label">Publication Year</label>
+                            <input type="number" id="publication_year"
+                                   name="publication_year"
+                                   class="eb-input"
+                                   min="1000" max="2100"
+                                   value="{{ form_data.get('publication_year', '') if form_data.get('publication_year') is not none else '' }}"
+                                   placeholder="e.g. 2024">
+                            <small class="eb-helper-text">Four-digit year between 1000 and 2100.</small>
+                        </div>
+
+                        <div class="eb-form-group">
+                            <label for="language" class="eb-field-label">Language</label>
+                            <input type="text" id="language" name="language"
+                                   class="eb-input"
+                                   maxlength="50"
+                                   value="{{ form_data.get('language', '') or '' }}"
+                                   placeholder="e.g. English">
+                        </div>
+
+                        <div class="eb-form-group">
+                            <label for="isbn" class="eb-field-label">ISBN</label>
+                            <input type="text" id="isbn" name="isbn"
+                                   class="eb-input"
+                                   maxlength="30"
+                                   value="{{ form_data.get('isbn', '') or '' }}"
+                                   placeholder="Enter ISBN if available">
+                        </div>
+                    </div>
+                </section>
+
+                <section class="eb-surface-panel">
+                    <span class="eb-eyebrow">GROUP 3</span>
+                    <h3 class="eb-section-heading" style="margin-bottom: 14px;">Editorial Synopsis</h3>
+
+                    <div class="eb-form-group">
+                        <label for="description" class="eb-field-label">Book Description</label>
+                        <textarea id="description" name="description"
+                                  class="eb-textarea"
+                                  rows="5" maxlength="2000"
+                                  placeholder="Write a concise description of this digital book...">{{ form_data.get('description', '') or '' }}</textarea>
+                        <small class="eb-helper-text">Displayed on Catalogue cards and the E-Book Details page (maximum 2000 characters).</small>
+                    </div>
+                </section>
+
+                <div class="eb-edit-actions">
+                    <button type="submit" class="eb-btn-primary">
+                        Save Changes
+                    </button>
+                    <a href="{{ url_for('manage_ebooks') }}" class="eb-btn-secondary">
+                        Cancel
+                    </a>
+                    {% if ebook.approval_status == 'Approved' and ebook.is_published %}
+                        <a href="{{ url_for('ebook_detail', ebook_id=ebook.ebook_id) }}" class="eb-btn-editorial">
+                            Open in Member Catalogue
+                        </a>
+                    {% endif %}
+                </div>
+
+            </div>
+
+            <!-- Zone 2: Sticky Cover Preview & Asset Summary Rail -->
+            <aside class="eb-edit-rail">
+
+                <section class="eb-surface-panel">
+                    <span class="eb-eyebrow">COVER ARTWORK</span>
+                    <h3 class="eb-section-heading" style="margin-bottom: 14px;">Cover Image Management</h3>
+
+                    <div class="eb-cover-preview-box">
+                        <div class="eb-cover-mat eb-cover-mat--framed">
+                            <img id="ebook-edit-cover-preview"
+                                 src="{{ cover_url_for(ebook.cover_image) }}"
+                                 data-original-src="{{ cover_url_for(ebook.cover_image) }}"
+                                 data-default-src="{{ default_cover_url }}"
+                                 alt="Current cover for {{ ebook.title }}"
+                                 onerror="this.onerror=null;this.src='{{ default_cover_url }}';">
+                        </div>
+                        <span id="ebook-edit-cover-preview-label" class="eb-cover-status-tag">
+                            {{ 'Custom Cover' if ebook.cover_image else 'Default Cover' }}
+                        </span>
+                    </div>
+
+                    <hr class="eb-divider">
+
+                    <div class="eb-form-group" style="margin-bottom: 12px;">
+                        <label for="cover_image" class="eb-field-label">Replace Cover Image (JPG, JPEG, PNG, WebP)</label>
+                        <input type="file" id="cover_image"
+                               name="cover_image"
+                               class="eb-input"
+                               style="padding: 7px 10px;"
+                               accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+                        <small id="ebook-edit-cover-status" class="eb-helper-text">
+                            Optional. Maximum size: 5 MB. Uploading a new file replaces the current cover safely.
+                        </small>
+                    </div>
+
+                    {% if ebook.cover_image %}
+                        <label class="eb-checkbox-pill" style="width: 100%; white-space: normal; align-items: flex-start;">
+                            <input type="checkbox" id="remove_cover" name="remove_cover" value="1" style="margin-top: 3px;">
+                            <span>Remove current custom cover and revert to the Smart Library default cover</span>
+                        </label>
+                    {% endif %}
+                </section>
+
+                <div class="eb-callout">
+                    <strong>Protected PDF Record ({{ ebook.ebook_id }})</strong>
+                    <p class="eb-meta-text" style="margin: 6px 0 0;">
+                        {{ ebook.page_count or 0 }} pages &bull; {{ (ebook.file_size / (1024 * 1024))|round(2) }} MB<br>
+                        Uploaded by {{ ebook.uploaded_by }} ({{ ebook.uploaded_role }}).<br>
+                        Editing metadata does not alter the PDF document or user reading records.
+                    </p>
+                </div>
+
+            </aside>
+
+        </div>
+
+    </form>
+
+</div>
+
+<script>
+(function () {
+    const coverInput = document.getElementById("cover_image");
+    const coverStatus = document.getElementById("ebook-edit-cover-status");
+    const coverPreview = document.getElementById("ebook-edit-cover-preview");
+    const coverLabel = document.getElementById("ebook-edit-cover-preview-label");
+    const removeCheckbox = document.getElementById("remove_cover");
+
+    if (!coverPreview) {
+        return;
+    }
+
+    const originalSrc = coverPreview.getAttribute("data-original-src") || "";
+    const defaultSrc = coverPreview.getAttribute("data-default-src") || "";
+    const hadCover = originalSrc !== "" && originalSrc !== defaultSrc;
+    let activeObjectUrl = null;
+
+    function revokeActivePreview() {
+        if (activeObjectUrl) {
+            URL.revokeObjectURL(activeObjectUrl);
+            activeObjectUrl = null;
+        }
+    }
+
+    if (coverInput) {
+        coverInput.addEventListener("change", function () {
+            revokeActivePreview();
+            const file = this.files[0];
+
+            if (!file) {
+                if (removeCheckbox && removeCheckbox.checked) {
+                    coverPreview.src = defaultSrc;
+                    coverLabel.textContent = "Default Cover";
+                } else {
+                    coverPreview.src = originalSrc || defaultSrc;
+                    coverLabel.textContent = hadCover ? "Custom Cover" : "Default Cover";
+                }
+                if (coverStatus) {
+                    coverStatus.classList.remove("ebook-validation-error");
+                    coverStatus.textContent = "Optional. Maximum size: 5 MB. Uploading a new file replaces the current cover safely.";
+                }
+                return;
+            }
+
+            const allowed = [".jpg", ".jpeg", ".png", ".webp"];
+            const lowerName = file.name.toLowerCase();
+            if (!allowed.some((ext) => lowerName.endsWith(ext))) {
+                coverInput.value = "";
+                if (coverStatus) {
+                    coverStatus.classList.add("ebook-validation-error");
+                    coverStatus.textContent = "Invalid cover format. Allowed: JPG, JPEG, PNG, WebP.";
+                }
+                return;
+            }
+
+            if (file.size > 5 * 1024 * 1024) {
+                coverInput.value = "";
+                if (coverStatus) {
+                    coverStatus.classList.add("ebook-validation-error");
+                    coverStatus.textContent = "Cover image exceeds the 5 MB limit.";
+                }
+                return;
+            }
+
+            if (removeCheckbox) {
+                removeCheckbox.checked = false;
+            }
+
+            activeObjectUrl = URL.createObjectURL(file);
+            coverPreview.src = activeObjectUrl;
+            coverLabel.textContent = "New Cover Selected";
+            if (coverStatus) {
+                coverStatus.classList.remove("ebook-validation-error");
+                coverStatus.textContent = "Selected " + file.name + " (" + (file.size / 1024).toFixed(0) + " KB).";
+            }
+        });
+    }
+
+    if (removeCheckbox) {
+        removeCheckbox.addEventListener("change", function () {
+            if (this.checked) {
+                if (coverInput) {
+                    coverInput.value = "";
+                }
+                revokeActivePreview();
+                coverPreview.src = defaultSrc;
+                coverLabel.textContent = "Cover Will Be Removed";
+            } else {
+                coverPreview.src = originalSrc || defaultSrc;
+                coverLabel.textContent = hadCover ? "Custom Cover" : "Default Cover";
+            }
+        });
+    }
+})();
+</script>
+
+{% endblock %}

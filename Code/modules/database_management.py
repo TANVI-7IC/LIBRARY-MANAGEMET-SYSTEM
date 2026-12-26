@@ -1,4 +1,4 @@
-﻿
+
 import sqlite3
 import os
 import re
@@ -193,6 +193,7 @@ def initialize_database():
             CREATE TABLE IF NOT EXISTS members (
                 member_id TEXT PRIMARY KEY,
                 name TEXT NOT NULL,
+                email TEXT,
                 category TEXT NOT NULL,
                 registration_date TEXT,
                 validity INTEGER,
@@ -200,6 +201,13 @@ def initialize_database():
                 status TEXT
             )
         """)
+
+        member_columns = {
+            row["name"]
+            for row in cursor.execute("PRAGMA table_info(members)").fetchall()
+        }
+        if "email" not in member_columns:
+            cursor.execute("ALTER TABLE members ADD COLUMN email TEXT")
 
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS books (
@@ -215,8 +223,44 @@ def initialize_database():
                     CHECK(available_copies >= 0),
                 shelf_location TEXT,
                 added_on TEXT,
+                description TEXT,
+                subjects TEXT,
+                tags TEXT,
+                cover_url TEXT,
+                cover_image TEXT,
+                cover_source TEXT,
+                language TEXT DEFAULT 'English',
                 CHECK(available_copies <= total_copies)
             )
+        """)
+
+        book_columns = {
+            row["name"]
+            for row in cursor.execute("PRAGMA table_info(books)").fetchall()
+        }
+        for col_name, col_type in (
+            ("description", "TEXT"),
+            ("subjects", "TEXT"),
+            ("tags", "TEXT"),
+            ("cover_url", "TEXT"),
+            ("cover_image", "TEXT"),
+            ("cover_source", "TEXT"),
+            ("language", "TEXT DEFAULT 'English'"),
+        ):
+            if col_name not in book_columns:
+                cursor.execute(f"ALTER TABLE books ADD COLUMN {col_name} {col_type}")
+
+        # Backward-compatible backfill from cover_url -> cover_image
+        cursor.execute("""
+            UPDATE books
+            SET cover_image = cover_url
+            WHERE (cover_image IS NULL OR TRIM(cover_image) = '')
+              AND cover_url IS NOT NULL AND TRIM(cover_url) != ''
+        """)
+        cursor.execute("""
+            UPDATE books
+            SET language = 'English'
+            WHERE language IS NULL OR TRIM(language) = ''
         """)
 
         cursor.execute("""
@@ -287,6 +331,8 @@ def initialize_database():
                         'Cancelled'
                     )),
 
+                ready_since TEXT,
+
                 FOREIGN KEY(book_id)
                     REFERENCES books(book_id)
                     ON DELETE RESTRICT,
@@ -296,6 +342,13 @@ def initialize_database():
                     ON DELETE RESTRICT
             )
         """)
+
+        reservation_columns = {
+            row["name"]
+            for row in cursor.execute("PRAGMA table_info(reservations)").fetchall()
+        }
+        if "ready_since" not in reservation_columns:
+            cursor.execute("ALTER TABLE reservations ADD COLUMN ready_since TEXT")
 
         cursor.execute("""
             CREATE INDEX IF NOT EXISTS idx_reservation_book
@@ -334,13 +387,93 @@ def initialize_database():
             )
         """)
 
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS email_logs (
+                log_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                notification_key TEXT NOT NULL,
+                notification_type TEXT NOT NULL,
+                member_id TEXT,
+                recipient_email TEXT NOT NULL,
+                loan_id INTEGER,
+                reservation_id INTEGER,
+                reminder_date TEXT NOT NULL,
+                subject TEXT NOT NULL,
+                status TEXT NOT NULL CHECK(status IN ('Sent', 'Failed')),
+                error_message TEXT,
+                created_at TEXT NOT NULL
+            )
+        """)
+
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_email_logs_key_status
+            ON email_logs(notification_key, status)
+        """)
+
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_email_logs_type
+            ON email_logs(notification_type)
+        """)
+
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_email_logs_status
+            ON email_logs(status)
+        """)
+
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_email_logs_date
+            ON email_logs(reminder_date)
+        """)
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS member_activity (
+                activity_id INTEGER PRIMARY KEY AUTOINCREMENT,
+                member_id TEXT NOT NULL,
+                activity_type TEXT NOT NULL
+                    CHECK(activity_type IN ('search', 'book_view', 'dismiss')),
+                book_id TEXT,
+                search_query TEXT,
+                category TEXT,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY(member_id) REFERENCES members(member_id) ON DELETE CASCADE,
+                FOREIGN KEY(book_id) REFERENCES books(book_id) ON DELETE CASCADE
+            )
+        """)
+
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_member_activity_lookup
+            ON member_activity(member_id, activity_type, created_at)
+        """)
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS recommendation_dismissals (
+                member_id TEXT NOT NULL,
+                book_id TEXT NOT NULL,
+                dismiss_count INTEGER NOT NULL DEFAULT 1,
+                last_dismissed_at TEXT NOT NULL,
+                PRIMARY KEY (member_id, book_id),
+                FOREIGN KEY(member_id) REFERENCES members(member_id) ON DELETE CASCADE,
+                FOREIGN KEY(book_id) REFERENCES books(book_id) ON DELETE CASCADE
+            )
+        """)
+
         default_settings = [
             ("library_name", "Smart Library"),
             ("fine_per_day", "5"),
             ("student_limit", "3"),
             ("teacher_limit", "5"),
             ("public_limit", "2"),
-            ("loan_period", "14")
+            ("loan_period", "14"),
+            ("email_notifications_enabled", "true"),
+            ("due_reminder_days_before", "2"),
+            ("send_due_today_reminder", "true"),
+            ("overdue_reminder_frequency_days", "1"),
+            ("fine_reminder_frequency_days", "3"),
+            ("daily_reminder_hour", "09"),
+            ("daily_reminder_minute", "00"),
+            ("reservation_expiry_days", "3"),
+            ("rec_weight_personal", "0.60"),
+            ("rec_weight_related", "0.25"),
+            ("rec_weight_discovery", "0.15")
         ]
 
         cursor.executemany("""
@@ -348,6 +481,9 @@ def initialize_database():
             (setting_key, setting_value)
             VALUES (?, ?)
         """, default_settings)
+
+        from modules.bookloop_management import initialize_bookloop_database
+        initialize_bookloop_database(connection)
 
         connection.commit()
 
@@ -418,26 +554,49 @@ def add_member_to_db(member):
             print("Registration date is required.")
             return False
 
-        month_index = registration.year * 12 + registration.month - 1 + validity
-        expiry_year, expiry_month_index = divmod(month_index, 12)
-        expiry_month = expiry_month_index + 1
-        expiry_day = min(
-            registration.day,
-            calendar.monthrange(expiry_year, expiry_month)[1]
-        )
-        expiry = date(expiry_year, expiry_month, expiry_day)
+        explicit_expiry = parse_membership_date(member.get("expiry_date"))
+        if explicit_expiry is not None:
+            if explicit_expiry < registration:
+                print("Expiry date cannot be before registration date.")
+                return False
+            expiry = explicit_expiry
+        else:
+            month_index = registration.year * 12 + registration.month - 1 + validity
+            expiry_year, expiry_month_index = divmod(month_index, 12)
+            expiry_month = expiry_month_index + 1
+            expiry_day = min(
+                registration.day,
+                calendar.monthrange(expiry_year, expiry_month)[1]
+            )
+            expiry = date(expiry_year, expiry_month, expiry_day)
 
         requested_status = member.get("status", "Active")
 
-        if requested_status not in ("Active", "Inactive"):
+        if requested_status not in ("Active", "Expired", "Inactive"):
             print("Invalid member status.")
             return False
 
         status = (
             "Inactive" if requested_status == "Inactive"
-            else "Expired" if expiry < date.today()
+            else "Expired" if (expiry < date.today() or requested_status == "Expired")
             else "Active"
         )
+
+        raw_email = member.get("email")
+        if raw_email is None:
+            email = ""
+        elif not isinstance(raw_email, str):
+            print("Invalid email address.")
+            return False
+        else:
+            email = raw_email.strip()
+
+        if email:
+            valid, email_result = validate_email(email)
+            if not valid:
+                print(email_result)
+                return False
+            email = email_result
 
         existing = connection.execute("""
             SELECT member_id
@@ -458,7 +617,7 @@ def add_member_to_db(member):
         """, (
             member_id,
             name,
-            member.get("email", "").strip(),
+            email,
             category,
             registration.strftime("%d-%m-%Y"),
             validity,
@@ -553,6 +712,17 @@ def add_book_to_db(book):
         else:
             isbn = None
 
+        description = (book.get("description") or "").strip()[:1000] if isinstance(book.get("description"), str) else ""
+        subjects = (book.get("subjects") or "").strip()[:300] if isinstance(book.get("subjects"), str) else ""
+        tags = (book.get("tags") or "").strip()[:300] if isinstance(book.get("tags"), str) else ""
+        cover_image = (
+            (book.get("cover_image") or book.get("cover_url") or "").strip()[:500]
+            if isinstance(book.get("cover_image") or book.get("cover_url"), str)
+            else ""
+        )
+        cover_source = (book.get("cover_source") or "").strip()[:40] if isinstance(book.get("cover_source"), str) else ""
+        language = (book.get("language") or "English").strip()[:50] if isinstance(book.get("language"), str) and book.get("language").strip() else "English"
+
         connection.execute("""
             INSERT INTO books (
                 book_id,
@@ -564,9 +734,16 @@ def add_book_to_db(book):
                 total_copies,
                 available_copies,
                 shelf_location,
-                added_on
+                added_on,
+                description,
+                subjects,
+                tags,
+                cover_url,
+                cover_image,
+                cover_source,
+                language
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             book_id,
             title,
@@ -577,7 +754,14 @@ def add_book_to_db(book):
             total,
             total,
             optional_fields["shelf_location"],
-            date.today().isoformat()
+            date.today().isoformat(),
+            description,
+            subjects,
+            tags,
+            cover_image,
+            cover_image,
+            cover_source,
+            language
         ))
 
         connection.commit()
@@ -772,7 +956,7 @@ def issue_book_to_db(book_id, member_id, due_date):
         if member["status"] != "Active":
             raise ValueError("Membership is not active.")
 
-        saved_settings = get_library_settings()
+        saved_settings = _read_library_settings(connection)
 
         limits = {
             "Student": int(saved_settings.get("student_limit", 3)),
@@ -797,6 +981,17 @@ def issue_book_to_db(book_id, member_id, due_date):
                 f"{category} borrowing limit is {limits[category]} books."
             )
 
+        book = connection.execute("""
+            SELECT *
+            FROM books
+            WHERE UPPER(book_id) = UPPER(?)
+        """, (book_id,)).fetchone()
+
+        if book is None:
+            raise ValueError("Book not found.")
+
+        canonical_book_id = book["book_id"]
+
         duplicate = connection.execute("""
             SELECT transaction_id
             FROM transactions
@@ -804,7 +999,7 @@ def issue_book_to_db(book_id, member_id, due_date):
               AND member_id = ?
               AND status = 'Issued'
         """, (
-            book_id,
+            canonical_book_id,
             member["member_id"]
         )).fetchone()
 
@@ -812,15 +1007,6 @@ def issue_book_to_db(book_id, member_id, due_date):
             raise ValueError(
                 "This member has already borrowed this book."
             )
-
-        book = connection.execute("""
-            SELECT *
-            FROM books
-            WHERE book_id = ?
-        """, (book_id,)).fetchone()
-
-        if book is None:
-            raise ValueError("Book not found.")
 
         # Check whether this member has a Ready reservation
         ready_reservation = connection.execute("""
@@ -832,7 +1018,7 @@ def issue_book_to_db(book_id, member_id, due_date):
             ORDER BY reservation_id ASC
             LIMIT 1
         """, (
-            book_id,
+            canonical_book_id,
             member["member_id"]
         )).fetchone()
 
@@ -847,7 +1033,7 @@ def issue_book_to_db(book_id, member_id, due_date):
                 WHERE book_id = ?
                   AND status = 'Ready'
                 LIMIT 1
-            """, (book_id,)).fetchone()
+            """, (canonical_book_id,)).fetchone()
 
             if other_ready:
                 raise ValueError(
@@ -868,7 +1054,7 @@ def issue_book_to_db(book_id, member_id, due_date):
             )
             VALUES (?, ?, ?, ?, 'Issued', 0)
         """, (
-            book_id,
+            canonical_book_id,
             member["member_id"],
             date.today().isoformat(),
             date_result
@@ -897,7 +1083,7 @@ def issue_book_to_db(book_id, member_id, due_date):
                 SET available_copies = available_copies - 1
                 WHERE book_id = ?
                   AND available_copies > 0
-            """, (book_id,))
+            """, (canonical_book_id,))
 
             if cursor.rowcount != 1:
                 raise ValueError(
@@ -943,23 +1129,23 @@ def return_book_to_db(transaction_id, fine_per_day=None):
 
     transaction_id = transaction_result
 
-    if fine_per_day is None:
-        saved_settings = get_library_settings()
-        fine_per_day = float(saved_settings.get("fine_per_day", 5))
-
-    valid, fine_result = validate_non_negative_number(
-        fine_per_day, "Fine per day"
-    )
-
-    if not valid:
-        return fine_result
-
-    fine_per_day = fine_result
-
     connection = connect_db()
 
     try:
         connection.execute("BEGIN IMMEDIATE")
+
+        if fine_per_day is None:
+            saved_settings = _read_library_settings(connection)
+            fine_per_day = float(saved_settings.get("fine_per_day", 5))
+
+        valid, fine_result = validate_non_negative_number(
+            fine_per_day, "Fine per day"
+        )
+
+        if not valid:
+            raise ValueError(fine_result)
+
+        fine_per_day = fine_result
 
         transaction = connection.execute("""
             SELECT transaction_id, book_id, due_date, status
@@ -1010,9 +1196,10 @@ def return_book_to_db(transaction_id, fine_per_day=None):
             # Mark the first reservation as Ready
             connection.execute("""
                 UPDATE reservations
-                SET status = 'Ready'
+                SET status = 'Ready',
+                    ready_since = ?
                 WHERE reservation_id = ?
-            """, (next_reservation["reservation_id"],))
+            """, (today.isoformat(), next_reservation["reservation_id"]))
 
             reservation_message = (
                 "\nBook reserved for the next member in the queue."
@@ -1036,6 +1223,13 @@ def return_book_to_db(transaction_id, fine_per_day=None):
             )
 
         connection.commit()
+
+        _trigger_email_hook("send_book_return_confirmation", transaction_id)
+        if next_reservation:
+            _trigger_email_hook(
+                "send_reservation_available_notification",
+                next_reservation["reservation_id"],
+            )
 
         return (
             "Book returned successfully!\n"
@@ -1098,6 +1292,28 @@ def renew_book_in_db(transaction_id, additional_days=7):
         if transaction is None:
             raise ValueError("Active transaction not found.")
 
+        member = connection.execute("""
+            SELECT status, expiry_date
+            FROM members
+            WHERE member_id = ?
+        """, (transaction["member_id"],)).fetchone()
+
+        if member is None or member["status"] != "Active":
+            raise ValueError("Member account is not active.")
+
+        expiry = parse_membership_date(member["expiry_date"])
+        if expiry is None or expiry < date.today():
+            raise ValueError("Membership has expired.")
+
+        current_due_date = date.fromisoformat(
+            transaction["due_date"]
+        )
+
+        if current_due_date < date.today():
+            raise ValueError(
+                "Overdue books cannot be renewed. Please return the book first."
+            )
+
         reservation = connection.execute("""
             SELECT reservation_id
             FROM reservations
@@ -1110,10 +1326,6 @@ def renew_book_in_db(transaction_id, additional_days=7):
             raise ValueError(
                 "Renewal denied. Another member has reserved this book."
             )
-
-        current_due_date = date.fromisoformat(
-            transaction["due_date"]
-        )
 
         new_due_date = (
             current_due_date + timedelta(days=additional_days)
@@ -1130,6 +1342,13 @@ def renew_book_in_db(transaction_id, additional_days=7):
         ))
 
         connection.commit()
+
+        _trigger_email_hook("send_book_return_confirmation", transaction_id)
+        if next_reservation:
+            _trigger_email_hook(
+                "send_reservation_available_notification",
+                next_reservation["reservation_id"],
+            )
 
         return (
             "Book renewed successfully!\n"
@@ -1234,7 +1453,7 @@ def record_fine_payment(
                 f"Pending amount: Rs. {pending:.2f}"
             )
 
-        connection.execute("""
+        cursor = connection.execute("""
             INSERT INTO fine_payments (
                 transaction_id,
                 amount_paid,
@@ -1250,10 +1469,20 @@ def record_fine_payment(
             payment_method,
             reference_id
         ))
+        payment_id = cursor.lastrowid
 
         connection.commit()
 
         remaining = round(pending - amount_paid, 2)
+
+        _trigger_email_hook(
+            "send_payment_confirmation",
+            transaction_id,
+            amount_paid,
+            payment_method,
+            remaining,
+            payment_id=payment_id,
+        )
 
         return (
             "Fine payment recorded successfully!\n"
@@ -1439,7 +1668,8 @@ def update_book_in_db(
     isbn,
     publisher,
     total_copies,
-    shelf_location
+    shelf_location,
+    language=None
 ):
 
     valid, book_id = validate_id(book_id, "Book ID")
@@ -1494,6 +1724,7 @@ def update_book_in_db(
         """, (book_id,)).fetchone()
 
         if book is None:
+            connection.rollback()
             return False
 
         issued_copies = (
@@ -1501,6 +1732,7 @@ def update_book_in_db(
         )
 
         if total_copies < issued_copies:
+            connection.rollback()
             print(
                 f"Cannot reduce total copies below "
                 f"the {issued_copies} currently issued copies."
@@ -1508,6 +1740,12 @@ def update_book_in_db(
             return False
 
         available = total_copies - issued_copies
+
+        clean_language = (
+            language.strip()[:50]
+            if isinstance(language, str) and language.strip()
+            else None
+        )
 
         connection.execute("""
             UPDATE books
@@ -1518,7 +1756,8 @@ def update_book_in_db(
                 publisher = ?,
                 total_copies = ?,
                 available_copies = ?,
-                shelf_location = ?
+                shelf_location = ?,
+                language = COALESCE(?, language, 'English')
             WHERE book_id = ?
         """, (
             title,
@@ -1529,6 +1768,7 @@ def update_book_in_db(
             total_copies,
             available,
             shelf_location,
+            clean_language,
             book_id
         ))
 
@@ -1617,12 +1857,12 @@ def get_category_statistics():
 
         return connection.execute("""
             SELECT
-                category,
+                COALESCE(NULLIF(TRIM(category), ''), 'Uncategorized') AS category,
                 COUNT(*) AS total_titles,
                 SUM(total_copies) AS total_copies,
                 SUM(available_copies) AS available_copies
             FROM books
-            GROUP BY category
+            GROUP BY COALESCE(NULLIF(TRIM(category), ''), 'Uncategorized')
             ORDER BY total_titles DESC
         """).fetchall()
 
@@ -1848,6 +2088,7 @@ def cancel_reservation_in_db(reservation_id):
                 "Only Waiting or Ready reservations can be cancelled."
             )
 
+        next_waiting = None
         if reservation["status"] == "Ready":
             next_waiting = connection.execute("""
                 SELECT reservation_id
@@ -1860,9 +2101,10 @@ def cancel_reservation_in_db(reservation_id):
             if next_waiting:
                 connection.execute("""
                     UPDATE reservations
-                    SET status = 'Ready'
+                    SET status = 'Ready',
+                        ready_since = ?
                     WHERE reservation_id = ?
-                """, (next_waiting["reservation_id"],))
+                """, (date.today().isoformat(), next_waiting["reservation_id"]))
             else:
                 cursor = connection.execute("""
                     UPDATE books
@@ -1883,6 +2125,19 @@ def cancel_reservation_in_db(reservation_id):
         """, (reservation_id,))
 
         connection.commit()
+
+        _trigger_email_hook(
+            "send_reservation_cancelled_notification",
+            reservation_id,
+            reason="Cancelled by library staff.",
+            status_label="Cancelled",
+        )
+        if next_waiting:
+            _trigger_email_hook(
+                "send_reservation_available_notification",
+                next_waiting["reservation_id"],
+            )
+
         return "Reservation cancelled successfully."
 
     except (ValueError, TypeError) as error:
@@ -1905,11 +2160,13 @@ def get_member_portal_data(member_id):
         member = connection.execute("""
             SELECT *
             FROM members
-            WHERE member_id = ?
-        """, (member_id,)).fetchone()
+            WHERE UPPER(member_id) = UPPER(?)
+        """, (member_id.strip(),)).fetchone()
 
         if member is None:
             return None
+
+        canonical_member_id = member["member_id"]
 
         transactions = connection.execute("""
             SELECT
@@ -1917,6 +2174,7 @@ def get_member_portal_data(member_id):
                 t.book_id,
                 b.title,
                 b.author,
+                COALESCE(NULLIF(b.cover_image, ''), b.cover_url, '') AS cover_image,
                 t.issue_date,
                 t.due_date,
                 t.return_date,
@@ -1930,7 +2188,7 @@ def get_member_portal_data(member_id):
             WHERE t.member_id = ?
             GROUP BY t.transaction_id
             ORDER BY t.transaction_id DESC
-        """, (member_id,)).fetchall()
+        """, (canonical_member_id,)).fetchall()
 
         reservations = connection.execute("""
             SELECT
@@ -1938,13 +2196,14 @@ def get_member_portal_data(member_id):
                 r.book_id,
                 b.title,
                 b.author,
+                COALESCE(NULLIF(b.cover_image, ''), b.cover_url, '') AS cover_image,
                 r.reservation_date,
                 r.status
             FROM reservations r
             LEFT JOIN books b ON r.book_id = b.book_id
             WHERE r.member_id = ?
             ORDER BY r.reservation_id DESC
-        """, (member_id,)).fetchall()
+        """, (canonical_member_id,)).fetchall()
 
         transaction_data = []
         total_outstanding_fine = 0
@@ -1966,138 +2225,11 @@ def get_member_portal_data(member_id):
             transaction_data.append(item)
 
         # --------------------------------------------------
-        # PERSONALIZED BOOK RECOMMENDATIONS
+        # HYBRID PERSONALIZED BOOK RECOMMENDATIONS (2.0)
         # --------------------------------------------------
+        from modules.recommendation_engine import generate_member_recommendations
 
-        member_category_history = connection.execute("""
-            SELECT b.category, COUNT(*) AS borrow_count
-            FROM transactions t
-            JOIN books b ON t.book_id = b.book_id
-            WHERE t.member_id = ?
-            GROUP BY b.category
-            ORDER BY borrow_count DESC
-        """, (member_id,)).fetchall()
-
-        category_popularity = connection.execute("""
-            SELECT b.category, COUNT(t.transaction_id) AS borrow_count
-            FROM books b
-            LEFT JOIN transactions t ON b.book_id = t.book_id
-            GROUP BY b.category
-            ORDER BY borrow_count DESC, b.category
-        """).fetchall()
-
-        if member_category_history:
-            preferred_categories = [
-                row["category"] for row in member_category_history
-            ]
-            personalized = True
-        else:
-            preferred_categories = [
-                row["category"] for row in category_popularity
-            ]
-            personalized = False
-
-        books_for_recommendation = connection.execute("""
-            SELECT
-                b.book_id,
-                b.title,
-                b.author,
-                b.category,
-                b.available_copies,
-                COUNT(t.transaction_id) AS popularity
-            FROM books b
-            LEFT JOIN transactions t ON b.book_id = t.book_id
-            WHERE b.available_copies > 0
-              AND NOT EXISTS (
-                  SELECT 1
-                  FROM transactions mt
-                  WHERE mt.member_id = ?
-                    AND mt.book_id = b.book_id
-              )
-              AND NOT EXISTS (
-                  SELECT 1
-                  FROM reservations mr
-                  WHERE mr.member_id = ?
-                    AND mr.book_id = b.book_id
-                    AND mr.status IN ('Waiting', 'Ready')
-              )
-            GROUP BY b.book_id
-        """, (member_id, member_id)).fetchall()
-
-        category_order = {
-            category: index
-            for index, category in enumerate(preferred_categories)
-        }
-
-        recommendations = []
-
-        for book in books_for_recommendation:
-            item = dict(book)
-            category = item["category"]
-
-            if personalized and category in category_order:
-                reason = "Based on your previous reading in " + str(category)
-            elif not personalized and item["popularity"] > 0:
-                reason = "Popular with library readers"
-            elif not personalized:
-                reason = "A suggested pick from our collection"
-            else:
-                reason = "Explore another category"
-
-            item["recommendation_reason"] = reason
-            recommendations.append(item)
-
-        if personalized:
-            recommendations.sort(
-                key=lambda item: (
-                    category_order.get(item["category"], len(category_order)),
-                    -item["popularity"],
-                    -item["available_copies"],
-                    item["title"].lower()
-                )
-            )
-        else:
-            # For new members, spread recommendations across categories.
-            books_by_category = {}
-
-            for item in recommendations:
-                books_by_category.setdefault(item["category"], []).append(item)
-
-            for category_books in books_by_category.values():
-                category_books.sort(
-                    key=lambda item: (
-                        -item["popularity"],
-                        -item["available_copies"],
-                        item["title"].lower()
-                    )
-                )
-
-            diversified = []
-
-            for category in preferred_categories:
-                category_books = books_by_category.get(category, [])
-                if category_books:
-                    diversified.append(category_books.pop(0))
-
-            # Add further books only after taking one from each category.
-            while len(diversified) < 6:
-                added_book = False
-
-                for category in preferred_categories:
-                    category_books = books_by_category.get(category, [])
-                    if category_books:
-                        diversified.append(category_books.pop(0))
-                        added_book = True
-
-                        if len(diversified) == 6:
-                            break
-
-                if not added_book:
-                    break
-
-            recommendations = diversified
-
-        recommendations = recommendations[:6]
+        rec_result = generate_member_recommendations(connection, canonical_member_id)
 
         return {
             "member": dict(member),
@@ -2106,7 +2238,9 @@ def get_member_portal_data(member_id):
             "total_outstanding_fine": round(
                 total_outstanding_fine, 2
             ),
-            "recommendations": recommendations
+            "recommendations": rec_result["recommendations"],
+            "recommendation_sections": rec_result["sections"],
+            "interest_profile": rec_result["interest_profile"],
         }
 
     finally:
@@ -2117,22 +2251,86 @@ def get_member_portal_data(member_id):
 # LIBRARY SETTINGS
 # ==========================================================
 
+def _read_library_settings(connection):
+    rows = connection.execute("""
+        SELECT setting_key, setting_value
+        FROM library_settings
+    """).fetchall()
+
+    return {
+        row["setting_key"]: row["setting_value"]
+        for row in rows
+    }
+
+
 def get_library_settings():
 
     connection = connect_db()
 
     try:
+        return _read_library_settings(connection)
+
+    finally:
+        connection.close()
+
+
+def get_transactions_with_pending_fines():
+    """Return returned transactions that still have an unpaid fine balance."""
+
+    connection = connect_db()
+
+    try:
         rows = connection.execute("""
-            SELECT setting_key, setting_value
-            FROM library_settings
+            SELECT
+                t.transaction_id,
+                t.book_id,
+                b.title,
+                t.member_id,
+                m.name AS member_name,
+                t.fine_amount,
+                COALESCE(SUM(fp.amount_paid), 0) AS amount_paid
+            FROM transactions t
+            JOIN books b ON t.book_id = b.book_id
+            JOIN members m ON t.member_id = m.member_id
+            LEFT JOIN fine_payments fp ON t.transaction_id = fp.transaction_id
+            WHERE t.status = 'Returned'
+              AND COALESCE(t.fine_amount, 0) > 0
+            GROUP BY t.transaction_id
+            HAVING ROUND(COALESCE(t.fine_amount, 0) - COALESCE(SUM(fp.amount_paid), 0), 2) > 0
+            ORDER BY t.transaction_id DESC
         """).fetchall()
 
-        settings = {
-            row["setting_key"]: row["setting_value"]
-            for row in rows
-        }
+        results = []
+        for row in rows:
+            item = dict(row)
+            total_fine = float(item["fine_amount"] or 0)
+            paid = float(item["amount_paid"] or 0)
+            item["pending_amount"] = max(round(total_fine - paid, 2), 0.0)
+            results.append(item)
 
-        return settings
+        return results
+
+    finally:
+        connection.close()
+
+
+def get_monthly_borrowing_summary():
+    """Return monthly borrowing counts for trend display and forecast readiness."""
+
+    connection = connect_db()
+
+    try:
+        rows = connection.execute("""
+            SELECT
+                strftime('%Y-%m', issue_date) AS month,
+                COUNT(*) AS borrow_count
+            FROM transactions
+            WHERE issue_date IS NOT NULL
+            GROUP BY strftime('%Y-%m', issue_date)
+            ORDER BY month ASC
+        """).fetchall()
+
+        return [dict(row) for row in rows]
 
     finally:
         connection.close()
@@ -2211,4 +2409,379 @@ def update_library_settings(settings):
         connection.close()
 
 
+DEFAULT_EMAIL_SETTINGS = {
+    "email_notifications_enabled": "true",
+    "due_reminder_days_before": "2",
+    "send_due_today_reminder": "true",
+    "overdue_reminder_frequency_days": "1",
+    "fine_reminder_frequency_days": "3",
+    "daily_reminder_hour": "09",
+    "daily_reminder_minute": "00",
+    "reservation_expiry_days": "3"
+}
+
+
+def get_email_settings():
+    """Return email notification settings with safe defaults."""
+
+    settings = dict(DEFAULT_EMAIL_SETTINGS)
+    saved = get_library_settings()
+    for key in DEFAULT_EMAIL_SETTINGS:
+        if key in saved and saved[key] is not None:
+            settings[key] = str(saved[key])
+    return settings
+
+
+def update_email_settings(settings):
+    """Validate and persist email notification settings."""
+
+    if not isinstance(settings, dict):
+        return False, "Invalid notification settings."
+
+    enabled = str(settings.get("email_notifications_enabled", "false")).strip().lower()
+    due_today = str(settings.get("send_due_today_reminder", "false")).strip().lower()
+    if enabled not in ("true", "false") or due_today not in ("true", "false"):
+        return False, "Invalid toggle value for notification settings."
+
+    try:
+        due_days = int(str(settings.get("due_reminder_days_before", "")).strip())
+        overdue_freq = int(str(settings.get("overdue_reminder_frequency_days", "")).strip())
+        fine_freq = int(str(settings.get("fine_reminder_frequency_days", "")).strip())
+        res_expiry = int(str(settings.get("reservation_expiry_days", "")).strip())
+        hour = int(str(settings.get("daily_reminder_hour", "")).strip())
+        minute = int(str(settings.get("daily_reminder_minute", "")).strip())
+    except (ValueError, TypeError):
+        return False, "Schedule and frequency values must be valid whole numbers."
+
+    if not (1 <= due_days <= 14):
+        return False, "Days before due date must be between 1 and 14."
+    if not (1 <= overdue_freq <= 30):
+        return False, "Overdue reminder frequency must be between 1 and 30 days."
+    if not (1 <= fine_freq <= 30):
+        return False, "Fine reminder frequency must be between 1 and 30 days."
+    if not (1 <= res_expiry <= 30):
+        return False, "Reservation expiry days must be between 1 and 30."
+    if not (0 <= hour <= 23) or not (0 <= minute <= 59):
+        return False, "Schedule time must use valid 24-hour HH:MM values."
+
+    values = {
+        "email_notifications_enabled": enabled,
+        "due_reminder_days_before": str(due_days),
+        "send_due_today_reminder": due_today,
+        "overdue_reminder_frequency_days": str(overdue_freq),
+        "fine_reminder_frequency_days": str(fine_freq),
+        "reservation_expiry_days": str(res_expiry),
+        "daily_reminder_hour": f"{hour:02d}",
+        "daily_reminder_minute": f"{minute:02d}"
+    }
+
+    connection = connect_db()
+    try:
+        connection.executemany("""
+            INSERT INTO library_settings (setting_key, setting_value)
+            VALUES (?, ?)
+            ON CONFLICT(setting_key)
+            DO UPDATE SET setting_value = excluded.setting_value
+        """, list(values.items()))
+        connection.commit()
+        return True, "Email notification settings saved successfully."
+    except sqlite3.Error as error:
+        connection.rollback()
+        return False, f"Could not save notification settings: {error}"
+    finally:
+        connection.close()
+
+
+def update_member_email(member_id, email):
+    """Validate and update an existing member's email address."""
+
+    if not isinstance(member_id, str) or not member_id.strip():
+        return False, "Member ID is required."
+
+    valid, email_result = validate_email(email)
+    if not valid:
+        return False, email_result
+
+    connection = connect_db()
+    try:
+        member = connection.execute(
+            "SELECT member_id FROM members WHERE UPPER(member_id) = UPPER(?)",
+            (member_id.strip(),)
+        ).fetchone()
+
+        if member is None:
+            return False, "Member not found."
+
+        connection.execute(
+            "UPDATE members SET email = ? WHERE member_id = ?",
+            (email_result, member["member_id"])
+        )
+        connection.commit()
+        return True, f"Email updated for member {member['member_id']}."
+    except sqlite3.Error as error:
+        connection.rollback()
+        return False, f"Database error: {error}"
+    finally:
+        connection.close()
+
+
+def _trigger_email_hook(func_name, *args, **kwargs):
+    """Best-effort dispatch to email_notifications without impacting DB operations."""
+    try:
+        from modules import email_notifications
+        handler = getattr(email_notifications, func_name, None)
+        if handler:
+            handler(*args, **kwargs)
+    except Exception as error:
+        print(f"Email notification hook error ({func_name}): {error}")
+
+
+def record_member_activity(
+    member_id,
+    activity_type,
+    book_id=None,
+    search_query=None,
+    category=None,
+    created_at=None,
+):
+    """Record private member browsing/search/dismissal activity."""
+
+    if not isinstance(member_id, str) or not member_id.strip():
+        return False
+    if activity_type not in ("search", "book_view", "dismiss"):
+        return False
+
+    connection = connect_db()
+    try:
+        member = connection.execute(
+            "SELECT member_id FROM members WHERE UPPER(member_id) = UPPER(?)",
+            (member_id.strip(),),
+        ).fetchone()
+        if member is None:
+            return False
+
+        canonical_book_id = None
+        if isinstance(book_id, str) and book_id.strip():
+            book = connection.execute(
+                "SELECT book_id, category FROM books WHERE UPPER(book_id) = UPPER(?)",
+                (book_id.strip(),),
+            ).fetchone()
+            if book is None:
+                return False
+            canonical_book_id = book["book_id"]
+            if not category:
+                category = book["category"]
+
+        cleaned_query = (
+            " ".join(search_query.split())[:120]
+            if isinstance(search_query, str) and search_query.strip()
+            else None
+        )
+        if activity_type == "search" and not cleaned_query:
+            return False
+
+        timestamp = created_at or datetime.now().isoformat(timespec="seconds")
+        connection.execute(
+            """
+            INSERT INTO member_activity (
+                member_id, activity_type, book_id, search_query, category, created_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (
+                member["member_id"],
+                activity_type,
+                canonical_book_id,
+                cleaned_query,
+                category.strip() if isinstance(category, str) and category.strip() else None,
+                timestamp,
+            ),
+        )
+        connection.commit()
+        return True
+    except sqlite3.Error:
+        connection.rollback()
+        return False
+    finally:
+        connection.close()
+
+
+def update_book_cover_in_db(book_id, cover_image, cover_source="manual"):
+    """Update a book's cover_image, cover_url, and cover_source."""
+
+    if not isinstance(book_id, str) or not book_id.strip():
+        return False
+
+    clean_path = (cover_image or "").strip()[:500]
+    clean_source = (cover_source or "manual").strip()[:40]
+
+    connection = connect_db()
+    try:
+        cursor = connection.execute(
+            """
+            UPDATE books
+            SET cover_image = ?,
+                cover_url = ?,
+                cover_source = ?
+            WHERE UPPER(book_id) = UPPER(?)
+            """,
+            (clean_path, clean_path, clean_source, book_id.strip()),
+        )
+        connection.commit()
+        return cursor.rowcount > 0
+    except sqlite3.Error:
+        connection.rollback()
+        return False
+    finally:
+        connection.close()
+
+
+def remove_book_cover_in_db(book_id):
+    """Clear a book's cover image fields in the database."""
+
+    if not isinstance(book_id, str) or not book_id.strip():
+        return False, None
+
+    connection = connect_db()
+    try:
+        row = connection.execute(
+            "SELECT book_id, cover_image FROM books WHERE UPPER(book_id) = UPPER(?)",
+            (book_id.strip(),),
+        ).fetchone()
+        if row is None:
+            return False, None
+
+        old_cover = row["cover_image"]
+        connection.execute(
+            """
+            UPDATE books
+            SET cover_image = '',
+                cover_url = '',
+                cover_source = ''
+            WHERE book_id = ?
+            """,
+            (row["book_id"],),
+        )
+        connection.commit()
+        return True, old_cover
+    except sqlite3.Error:
+        connection.rollback()
+        return False, None
+    finally:
+        connection.close()
+
+
+def record_recommendation_dismissal(member_id, book_id):
+    """Track when a member dismisses a recommended book."""
+
+    if not isinstance(member_id, str) or not isinstance(book_id, str):
+        return False
+
+    connection = connect_db()
+    try:
+        member = connection.execute(
+            "SELECT member_id FROM members WHERE UPPER(member_id) = UPPER(?)",
+            (member_id.strip(),),
+        ).fetchone()
+        book = connection.execute(
+            "SELECT book_id, category FROM books WHERE UPPER(book_id) = UPPER(?)",
+            (book_id.strip(),),
+        ).fetchone()
+        if member is None or book is None:
+            return False
+
+        now_iso = datetime.now().isoformat(timespec="seconds")
+        connection.execute(
+            """
+            INSERT INTO recommendation_dismissals (
+                member_id, book_id, dismiss_count, last_dismissed_at
+            )
+            VALUES (?, ?, 1, ?)
+            ON CONFLICT(member_id, book_id) DO UPDATE SET
+                dismiss_count = recommendation_dismissals.dismiss_count + 1,
+                last_dismissed_at = excluded.last_dismissed_at
+            """,
+            (member["member_id"], book["book_id"], now_iso),
+        )
+        connection.execute(
+            """
+            INSERT INTO member_activity (
+                member_id, activity_type, book_id, category, created_at
+            )
+            VALUES (?, 'dismiss', ?, ?, ?)
+            """,
+            (member["member_id"], book["book_id"], book["category"], now_iso),
+        )
+        connection.commit()
+        return True
+    except sqlite3.Error:
+        connection.rollback()
+        return False
+    finally:
+        connection.close()
+
+
+def update_book_cover_in_db(book_id, cover_image, cover_source="manual"):
+    """Update a book's cover_image, cover_url, and cover_source."""
+
+    if not isinstance(book_id, str) or not book_id.strip():
+        return False
+
+    clean_path = (cover_image or "").strip()[:500]
+    clean_source = (cover_source or "manual").strip()[:40]
+
+    connection = connect_db()
+    try:
+        cursor = connection.execute(
+            """
+            UPDATE books
+            SET cover_image = ?,
+                cover_url = ?,
+                cover_source = ?
+            WHERE UPPER(book_id) = UPPER(?)
+            """,
+            (clean_path, clean_path, clean_source, book_id.strip()),
+        )
+        connection.commit()
+        return cursor.rowcount > 0
+    except sqlite3.Error:
+        connection.rollback()
+        return False
+    finally:
+        connection.close()
+
+
+def remove_book_cover_in_db(book_id):
+    """Clear a book's cover image fields in the database."""
+
+    if not isinstance(book_id, str) or not book_id.strip():
+        return False, None
+
+    connection = connect_db()
+    try:
+        row = connection.execute(
+            "SELECT book_id, cover_image FROM books WHERE UPPER(book_id) = UPPER(?)",
+            (book_id.strip(),),
+        ).fetchone()
+        if row is None:
+            return False, None
+
+        old_cover = row["cover_image"]
+        connection.execute(
+            """
+            UPDATE books
+            SET cover_image = '',
+                cover_url = '',
+                cover_source = ''
+            WHERE book_id = ?
+            """,
+            (row["book_id"],),
+        )
+        connection.commit()
+        return True, old_cover
+    except sqlite3.Error:
+        connection.rollback()
+        return False, None
+    finally:
+        connection.close()
 

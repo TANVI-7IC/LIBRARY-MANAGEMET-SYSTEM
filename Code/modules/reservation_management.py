@@ -17,24 +17,28 @@ def reserve_book(book_id, member_id):
     try:
         # Check whether the book exists
         book = connection.execute(
-            "SELECT * FROM books WHERE book_id = ?",
-            (book_id,)
+            "SELECT * FROM books WHERE UPPER(book_id) = UPPER(?)",
+            (book_id.strip(),)
         ).fetchone()
 
         if book is None:
             return False, "Book does not exist."
 
+        canonical_book_id = book["book_id"]
+
         # Check whether the member exists
         member = connection.execute(
-            "SELECT * FROM members WHERE member_id = ?",
-            (member_id,)
+            "SELECT * FROM members WHERE UPPER(member_id) = UPPER(?)",
+            (member_id.strip(),)
         ).fetchone()
 
         if member is None:
             return False, "Member does not exist."
 
-               # Check member status
-        if member["status"].strip().lower() != "active":
+        canonical_member_id = member["member_id"]
+
+        # Check member status
+        if (member["status"] or "").strip().lower() != "active":
             return False, "Membership is not active."
 
         # Check membership expiry date
@@ -67,7 +71,7 @@ def reserve_book(book_id, member_id):
             WHERE book_id = ?
             AND member_id = ?
             AND status IN ('Waiting', 'Ready')
-        """, (book_id, member_id)).fetchone()
+        """, (canonical_book_id, canonical_member_id)).fetchone()
 
         if existing_reservation:
             return False, "You already have an active reservation for this book."
@@ -79,7 +83,7 @@ def reserve_book(book_id, member_id):
             (book_id, member_id, reservation_date, status)
             VALUES (?, ?, ?, ?)
             """,
-            (book_id, member_id, date.today().isoformat(), "Waiting")
+            (canonical_book_id, canonical_member_id, date.today().isoformat(), "Waiting")
         )
 
         connection.commit()
@@ -244,6 +248,15 @@ def cancel_reservation(reservation_id):
         if reservation["status"] == "Waiting":
 
             connection.commit()
+            try:
+                from modules.email_notifications import send_reservation_cancelled_notification
+                send_reservation_cancelled_notification(
+                    reservation_id,
+                    reason="Cancelled by library staff.",
+                    status_label="Cancelled",
+                )
+            except Exception as error:
+                print("Reservation cancel email hook error:", error)
 
             return True, "Waiting reservation cancelled successfully!"
 
@@ -264,9 +277,10 @@ def cancel_reservation(reservation_id):
             # Give the held copy to the next waiting member
             connection.execute("""
                 UPDATE reservations
-                SET status = 'Ready'
+                SET status = 'Ready',
+                    ready_since = ?
                 WHERE reservation_id = ?
-            """, (next_reservation["reservation_id"],))
+            """, (date.today().isoformat(), next_reservation["reservation_id"]))
 
             message = (
                 "Ready reservation cancelled. "
@@ -294,6 +308,23 @@ def cancel_reservation(reservation_id):
             )
 
         connection.commit()
+
+        try:
+            from modules.email_notifications import (
+                send_reservation_available_notification,
+                send_reservation_cancelled_notification,
+            )
+            send_reservation_cancelled_notification(
+                reservation_id,
+                reason="Cancelled by library staff.",
+                status_label="Cancelled",
+            )
+            if next_reservation:
+                send_reservation_available_notification(
+                    next_reservation["reservation_id"]
+                )
+        except Exception as error:
+            print("Reservation cancel email hook error:", error)
 
         return True, message
 

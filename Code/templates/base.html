@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -11,6 +11,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% if session.get('username') %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ai_assistant.css') }}">
+    {% endif %}
+    {% block extra_head %}{% endblock %}
 
     <style>
         body {
@@ -157,6 +161,12 @@
             Browse E-Books
         </a>
 
+        <a href="{{ url_for('ebook_bookshelf') }}"
+           class="{% if request.endpoint == 'ebook_bookshelf' %}active{% endif %}">
+            <span class="nav-icon">🔖</span>
+            My Bookshelf
+        </a>
+
         {% if session.get('role') in ['Admin', 'Librarian'] %}
         <a href="{{ url_for('upload_ebook') }}"
            class="{% if request.endpoint == 'upload_ebook' %}active{% endif %}">
@@ -210,5 +220,9 @@
 
 </div>
 
+{% if session.get('username') %}
+    {% include 'ai_assistant/chat.html' %}
+{% endif %}
+{% block extra_scripts %}{% endblock %}
 </body>
 </html>

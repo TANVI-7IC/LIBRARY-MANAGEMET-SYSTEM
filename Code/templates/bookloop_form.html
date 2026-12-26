@@ -1,0 +1,265 @@
+{% extends "bookloop_base.html" %}
+{% block title %}{{ form_title }}{% endblock %}
+{% block content %}
+<div class="bl-page-head">
+    <div>
+        <h2>{{ form_title }}</h2>
+        <p>{{ form_subtitle }}</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="bl-btn bl-btn-outline" href="{{ url_for('bookloop_my_listings') }}">Back to My Listings</a>
+    </div>
+</div>
+
+<div class="bl-notice">
+    All BookLoop sales and exchanges are arranged directly between verified library members outside the app. Both parties confirm handover inside <strong>My Transactions</strong>.
+</div>
+
+<!-- Stepper Header -->
+<div class="bl-panel" style="padding:14px 20px;">
+    <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:10px;" role="tablist" aria-label="Listing form steps">
+        <button type="button" class="bl-pill active" id="stepTab1" onclick="goStep(1)" style="width:100%;text-align:center;">
+            1. Book Details
+        </button>
+        <button type="button" class="bl-pill" id="stepTab2" onclick="goStep(2)" style="width:100%;text-align:center;">
+            2. Condition, Price &amp; Cover
+        </button>
+        <button type="button" class="bl-pill" id="stepTab3" onclick="goStep(3)" style="width:100%;text-align:center;">
+            3. Notes &amp; Preview
+        </button>
+    </div>
+</div>
+
+<div class="bl-panel">
+    <form id="bookloopListingForm" method="POST" action="{{ form_action }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <!-- STEP 1: Book Details -->
+        <div id="stepPanel1">
+            <h3 style="margin-top:0;color:#101d40;">Step 1: Book Information</h3>
+            <div class="bl-form-grid">
+                <div class="bl-field">
+                    <label for="title">Book Title *</label>
+                    <input id="title" name="title" type="text" required maxlength="160"
+                           value="{{ listing.title if listing else '' }}" placeholder="e.g. Clean Code" oninput="updatePreview()">
+                </div>
+                <div class="bl-field">
+                    <label for="author">Author *</label>
+                    <input id="author" name="author" type="text" required maxlength="120"
+                           value="{{ listing.author if listing else '' }}" placeholder="e.g. Robert C. Martin" oninput="updatePreview()">
+                </div>
+                <div class="bl-field">
+                    <label for="isbn">ISBN (Optional, 10 or 13 digits)</label>
+                    <input id="isbn" name="isbn" type="text" maxlength="20"
+                           value="{{ listing.isbn if listing and listing.isbn else '' }}" placeholder="9780132350884" oninput="updatePreview()">
+                </div>
+                <div class="bl-field">
+                    <label for="category">Category *</label>
+                    <select id="category" name="category" required onchange="updatePreview()">
+                        {% set selected_cat = listing.category if listing else '' %}
+                        {% for cat in categories %}
+                        <option value="{{ cat }}" {% if selected_cat == cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div style="margin-top:20px;display:flex;justify-content:flex-end;">
+                <button type="button" class="bl-btn bl-btn-primary" onclick="goStep(2)">Next: Condition &amp; Pricing &rarr;</button>
+            </div>
+        </div>
+
+        <!-- STEP 2: Condition, Pricing, Type & Cover Image -->
+        <div id="stepPanel2" style="display:none;">
+            <h3 style="margin-top:0;color:#101d40;">Step 2: Condition, Pricing &amp; Book Cover</h3>
+            <div class="bl-form-grid">
+                <div class="bl-field">
+                    <label for="condition">Book Condition *</label>
+                    <select id="condition" name="condition" required onchange="updatePreview()">
+                        {% set selected_cond = listing.condition if listing else 'Very Good' %}
+                        {% for cond in conditions %}
+                        <option value="{{ cond }}" {% if selected_cond == cond %}selected{% endif %}>{{ cond }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="bl-field">
+                    <label for="listing_type">Listing Preference *</label>
+                    {% set selected_type = listing.listing_type if listing else default_listing_type %}
+                    <select id="listing_type" name="listing_type" required onchange="togglePriceRequirement(); updatePreview()">
+                        {% for ltype in listing_types %}
+                        <option value="{{ ltype }}" {% if selected_type == ltype %}selected{% endif %}>{{ ltype }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="bl-field" id="priceFieldWrap">
+                    <label for="price">Selling Price (Rs.) &mdash; non-negative</label>
+                    <input id="price" name="price" type="number" min="0" step="0.01"
+                           value="{{ listing.price if listing else ('0' if default_listing_type == 'Exchange' else '') }}"
+                           placeholder="0.00" oninput="updatePreview()">
+                </div>
+                <div class="bl-field">
+                    <label for="cover_image">Cover Image (JPG, PNG, WebP, max 5 MB)</label>
+                    <input id="cover_image" name="cover_image" type="file" accept=".jpg,.jpeg,.png,.webp" onchange="previewCoverFile(this)">
+                    <span id="coverFileError" style="font-size:12px;color:#b91c1c;font-weight:600;"></span>
+                    {% if listing and listing.cover_image %}
+                    <label style="display:flex;align-items:center;gap:8px;font-weight:500;font-size:12px;margin-top:4px;">
+                        <input type="checkbox" name="remove_cover" value="1" style="width:auto;" onchange="updatePreview()"> Remove existing cover image
+                    </label>
+                    {% endif %}
+                </div>
+                <div class="bl-field full">
+                    <label>Live Cover Preview</label>
+                    <div style="display:flex;gap:14px;align-items:center;padding:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;">
+                        <img id="coverPreviewThumb" class="bl-cover-sm"
+                             src="{{ cover_url_for(listing.cover_image) if listing else default_cover_url }}"
+                             alt="Uploaded cover preview">
+                        <div style="font-size:13px;color:#475569;" id="coverPreviewCaption">
+                            {{ 'Using existing listing cover unless replaced.' if (listing and listing.cover_image) else 'Placeholder cover will be shown unless you upload a cover image.' }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div style="margin-top:20px;display:flex;justify-content:space-between;gap:10px;">
+                <button type="button" class="bl-btn bl-btn-outline" onclick="goStep(1)">&larr; Back</button>
+                <button type="button" class="bl-btn bl-btn-primary" onclick="goStep(3)">Next: Preview &amp; Publish &rarr;</button>
+            </div>
+        </div>
+
+        <!-- STEP 3: Notes & Pre-Publish Marketplace Preview -->
+        <div id="stepPanel3" style="display:none;">
+            <h3 style="margin-top:0;color:#101d40;">Step 3: Handover Notes &amp; Listing Preview</h3>
+            <div class="bl-two-col">
+                <div>
+                    <div class="bl-field">
+                        <label for="description">Description &amp; Handover Notes</label>
+                        <textarea id="description" name="description" rows="6" maxlength="1200"
+                                  placeholder="Note edition, highlights/markings if any, or preferred library pickup times..."
+                                  oninput="updatePreview()">{{ listing.description if listing and listing.description else '' }}</textarea>
+                    </div>
+                    <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;">
+                        <button type="button" class="bl-btn bl-btn-outline" onclick="goStep(2)">&larr; Back</button>
+                        <button type="submit" name="submit_action" value="draft" class="bl-btn bl-btn-outline" onclick="showAllStepsForSubmit()">Save Draft</button>
+                        <button type="submit" name="submit_action" value="publish" class="bl-btn bl-btn-primary" onclick="showAllStepsForSubmit()">{{ submit_label }}</button>
+                        <a href="{{ url_for('bookloop_marketplace') }}" class="bl-btn bl-btn-outline">Cancel</a>
+                    </div>
+                </div>
+
+                <div>
+                    <div style="font-size:12px;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:8px;">
+                        Marketplace Card Preview
+                    </div>
+                    <article class="bl-card">
+                        <div class="bl-cover-wrap">
+                            <img id="previewCardImg" class="bl-cover"
+                                 src="{{ cover_url_for(listing.cover_image) if listing else default_cover_url }}"
+                                 alt="Preview cover">
+                        </div>
+                        <div class="bl-card-body">
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                <span id="prevType" class="bl-badge badge-sale">Sale</span>
+                                <span id="prevCond" class="bl-badge badge-pending">Very Good</span>
+                            </div>
+                            <h4 id="prevTitle" class="bl-card-title">Book Title</h4>
+                            <p id="prevAuthor" class="bl-card-author">by Author</p>
+                            <div id="prevCat" style="font-size:12px;color:#64748b;">Category</div>
+                            <div id="prevPrice" class="bl-price" style="margin-top:6px;">&#8377;0.00</div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+var defaultCoverSrc = "{{ default_cover_url }}";
+var existingCoverSrc = "{{ cover_url_for(listing.cover_image) if listing and listing.cover_image else '' }}";
+
+function goStep(n) {
+    if (n > 1) {
+        var titleEl = document.getElementById('title');
+        var authorEl = document.getElementById('author');
+        if (!titleEl.value.trim() || !authorEl.value.trim()) {
+            titleEl.reportValidity();
+            return;
+        }
+    }
+    for (var i = 1; i <= 3; i++) {
+        document.getElementById('stepPanel' + i).style.display = (i === n) ? 'block' : 'none';
+        var tab = document.getElementById('stepTab' + i);
+        if (i === n) tab.classList.add('active'); else tab.classList.remove('active');
+    }
+    updatePreview();
+}
+
+function showAllStepsForSubmit() {
+    var form = document.getElementById('bookloopListingForm');
+    if (!form.checkValidity()) {
+        for (var i = 1; i <= 3; i++) {
+            document.getElementById('stepPanel' + i).style.display = 'block';
+        }
+    }
+}
+
+function togglePriceRequirement() {
+    var typeVal = document.getElementById('listing_type').value;
+    var priceInput = document.getElementById('price');
+    var wrap = document.getElementById('priceFieldWrap');
+    if (typeVal === 'Exchange') {
+        if (!priceInput.value) priceInput.value = '0';
+        wrap.style.opacity = '0.65';
+    } else {
+        wrap.style.opacity = '1';
+    }
+}
+
+function previewCoverFile(input) {
+    var errEl = document.getElementById('coverFileError');
+    var thumb = document.getElementById('coverPreviewThumb');
+    var cardImg = document.getElementById('previewCardImg');
+    var cap = document.getElementById('coverPreviewCaption');
+    errEl.textContent = '';
+
+    if (!input.files || !input.files[0]) {
+        var fallback = existingCoverSrc || defaultCoverSrc;
+        thumb.src = fallback;
+        cardImg.src = fallback;
+        return;
+    }
+    var file = input.files[0];
+    if (file.size > 5 * 1024 * 1024) {
+        errEl.textContent = 'File exceeds 5 MB limit.';
+        input.value = '';
+        return;
+    }
+    var reader = new FileReader();
+    reader.onload = function(e) {
+        thumb.src = e.target.result;
+        cardImg.src = e.target.result;
+        cap.textContent = 'Selected: ' + file.name;
+    };
+    reader.readAsDataURL(file);
+}
+
+function updatePreview() {
+    var t = document.getElementById('title').value.trim() || 'Book Title';
+    var a = document.getElementById('author').value.trim() || 'Author';
+    var c = document.getElementById('category').value || 'Category';
+    var cond = document.getElementById('condition').value || 'Very Good';
+    var ltype = document.getElementById('listing_type').value || 'Sale';
+    var priceNum = parseFloat(document.getElementById('price').value || '0');
+
+    document.getElementById('prevTitle').textContent = t;
+    document.getElementById('prevAuthor').textContent = 'by ' + a;
+    document.getElementById('prevCat').textContent = c;
+    document.getElementById('prevCond').textContent = cond;
+    var badge = document.getElementById('prevType');
+    badge.textContent = ltype;
+    badge.className = 'bl-badge badge-' + ltype.toLowerCase();
+    document.getElementById('prevPrice').textContent =
+        (ltype === 'Exchange') ? 'Swap Only' : ('\u20B9' + (isNaN(priceNum) ? '0.00' : priceNum.toFixed(2)));
+}
+
+togglePriceRequirement();
+updatePreview();
+</script>
+{% endblock %}

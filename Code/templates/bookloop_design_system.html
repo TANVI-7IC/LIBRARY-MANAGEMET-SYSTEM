@@ -1,0 +1,155 @@
+{% extends "bookloop_base.html" %}
+{% from "components/bookloop_ui.html" import bl_button, bl_badge, bl_filter_chip, bl_search_bar, bl_empty_state, bl_skeleton_grid, bl_pagination, bl_book_card %}
+{% block title %}Design System Foundation{% endblock %}
+{% block content %}
+<div class="bl-page-head">
+    <div>
+        <h2 class="bl-display">BookLoop 2.0 Design System</h2>
+        <p class="bl-body">Modern Editorial Marketplace visual tokens, typography, and accessible reusable UI components.</p>
+    </div>
+    {{ bl_button('Back to Marketplace', variant='outline', href=url_for('bookloop_marketplace')) }}
+</div>
+
+<!-- Colour Palette Tokens -->
+<section class="bl-panel" aria-labelledby="dsColors">
+    <h3 id="dsColors">Colour Tokens</h3>
+    <div class="bl-stats-row" style="grid-template-columns:repeat(auto-fill, minmax(150px, 1fr));margin-bottom:0;">
+        {% for name, hex_code, dark_text in [
+            ('Background', '#F8F7F2', true),
+            ('Surface', '#FFFFFF', true),
+            ('Primary Forest', '#173F35', false),
+            ('Primary Hover', '#225447', false),
+            ('Secondary Sage', '#DDE9DF', true),
+            ('Accent Amber', '#E89B55', true),
+            ('Text Charcoal', '#252A27', false),
+            ('Muted', '#737C74', false),
+            ('Border', '#E6E5DD', true),
+            ('Success', '#287A51', false),
+            ('Warning', '#B87928', false),
+            ('Danger', '#B94B43', false),
+        ] %}
+        <div class="bl-stat-box" style="padding:10px;">
+            <div style="height:44px;border-radius:8px;background:{{ hex_code }};border:1px solid var(--color-border);margin-bottom:8px;"></div>
+            <div class="bl-label">{{ name }}</div>
+            <div class="bl-caption">{{ hex_code }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<!-- Typography Hierarchy -->
+<section class="bl-panel" aria-labelledby="dsType">
+    <h3 id="dsType">Typography Scale (Playfair Display &amp; Manrope)</h3>
+    <div style="display:grid;gap:12px;">
+        <div><span class="bl-caption">Display Heading</span><p class="bl-display">Second-Hand Stories, Carefully Curated</p></div>
+        <div><span class="bl-caption">Page Heading</span><h2 class="bl-page-title">Browse Community Book Listings</h2></div>
+        <div><span class="bl-caption">Section Heading</span><h3 class="bl-section-title">Featured Exchange Opportunities</h3></div>
+        <div><span class="bl-caption">Card Title</span><div class="bl-card-title">Clean Code: A Handbook of Agile Software Craftsmanship</div></div>
+        <div><span class="bl-caption">Body Text</span><p class="bl-body" style="margin:0;">Readable Manrope interface copy with generous 1.6 line-height and warm charcoal contrast.</p></div>
+        <div><span class="bl-caption">Caption &amp; Label</span><div><span class="bl-label">Book Condition</span> &middot; <span class="bl-caption">Very Good · Verified Library Member</span></div></div>
+    </div>
+</section>
+
+<!-- Buttons -->
+<section class="bl-panel" aria-labelledby="dsButtons">
+    <h3 id="dsButtons">Button Variants &amp; States</h3>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+        {{ bl_button('Primary Action', variant='primary') }}
+        {{ bl_button('Secondary Sage', variant='secondary') }}
+        {{ bl_button('Outline', variant='outline') }}
+        {{ bl_button('Ghost', variant='ghost') }}
+        {{ bl_button('Danger', variant='danger', confirm='Demo confirmation dialog: verify Cancel vs Confirm behavior?') }}
+        {{ bl_button('Disabled', variant='primary', disabled=True) }}
+        {{ bl_button('Loading', variant='primary', loading=True) }}
+    </div>
+</section>
+
+<!-- Search, Filter Chips & Badges -->
+<section class="bl-panel" aria-labelledby="dsControls">
+    <h3 id="dsControls">Search Bar, Filter Chips &amp; Status Badges</h3>
+    <div style="display:grid;gap:14px;">
+        {{ bl_search_bar(url_for('bookloop_marketplace'), placeholder='Search by title, author, or ISBN...') }}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            {{ bl_filter_chip('Category: Fiction & Literature', '#') }}
+            {{ bl_filter_chip('Condition: Like New', '#') }}
+            {{ bl_filter_chip('Max Price: ₹400', '#') }}
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            {{ bl_badge('Sale', 'sale') }}
+            {{ bl_badge('Exchange', 'exchange') }}
+            {{ bl_badge('Both', 'both') }}
+            {{ bl_badge('Completed', 'completed') }}
+            {{ bl_badge('Pending', 'pending') }}
+            {{ bl_badge('Reserved', 'reserved') }}
+            {{ bl_badge('Cancelled', 'cancelled') }}
+        </div>
+    </div>
+</section>
+
+<!-- Reusable Book Card & Loading Skeleton -->
+<section class="bl-two-col">
+    <div class="bl-panel">
+        <h3>Standardized Book Card Component</h3>
+        <div style="max-width:290px;">
+            {% set demo_cover = cover_url_for(sample_listing.cover_image) if sample_listing else default_cover_url %}
+            {{ bl_book_card(
+                title=sample_listing.title if sample_listing else 'Sample Editorial Title',
+                author=sample_listing.author if sample_listing else 'Library Member Author',
+                price_display=('₹' ~ '%.2f'|format(sample_listing.price)) if (sample_listing and sample_listing.listing_type != 'Exchange') else 'Swap Only',
+                condition=sample_listing.condition if sample_listing else 'Like New',
+                listing_type=sample_listing.listing_type if sample_listing else 'Sale',
+                availability='Available',
+                cover_src=demo_cover,
+                default_cover_src=default_cover_url,
+                seller_name=sample_listing.owner_name if sample_listing else 'Aarav Sharma',
+                wishlist_label='+ Want'
+            ) }}
+        </div>
+    </div>
+
+    <div class="bl-panel">
+        <h3>Form Controls &amp; Validation</h3>
+        <form class="bl-form-grid" style="grid-template-columns:1fr;" onsubmit="return false;">
+            <div class="bl-field">
+                <label for="dsInput">Text Input</label>
+                <input id="dsInput" type="text" value="Clean Code">
+            </div>
+            <div class="bl-field">
+                <label for="dsSelect">Select Input</label>
+                <select id="dsSelect"><option>Very Good</option><option>Like New</option></select>
+            </div>
+            <div class="bl-field">
+                <label for="dsInvalid">Validation Error State</label>
+                <input id="dsInvalid" class="is-invalid" type="number" value="-10" aria-describedby="dsErr">
+                <span id="dsErr" class="bl-field-error">Selling price must be zero or greater.</span>
+            </div>
+            <label class="bl-check-row"><input type="checkbox" checked> Available for campus library handover</label>
+            <div style="display:flex;gap:14px;">
+                <label class="bl-check-row"><input type="radio" name="ds_radio" checked> Sale</label>
+                <label class="bl-check-row"><input type="radio" name="ds_radio"> Exchange</label>
+            </div>
+            <label class="bl-file-drop" for="dsFile">
+                <strong>Upload Book Cover Image</strong>
+                <span class="bl-caption">JPG, PNG, or WebP up to 5 MB</span>
+                <input id="dsFile" type="file" style="display:none;">
+            </label>
+        </form>
+    </div>
+</section>
+
+<!-- Toast, Empty State, Skeleton & Pagination -->
+<section class="bl-panel">
+    <h3>Feedback, Empty State, Skeleton &amp; Pagination</h3>
+    <div class="bl-toast-region">
+        <div class="bl-toast success" role="status">
+            <span>Sample toast notification: Your listing updates are saved.</span>
+            <button type="button" class="bl-toast-close" aria-label="Dismiss">&times;</button>
+        </div>
+    </div>
+    {{ bl_skeleton_grid(3) }}
+    <div style="margin-top:18px;">
+        {{ bl_empty_state('No Matching Listings Found', 'Try adjusting filters or broadening your search query.', 'Explore Marketplace', url_for('bookloop_marketplace')) }}
+    </div>
+    {{ bl_pagination(page=1, has_more=True, next_url=url_for('bookloop_marketplace'), total_count=12, shown_count=8) }}
+</section>
+{% endblock %}

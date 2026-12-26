@@ -1,0 +1,105 @@
+{% extends "bookloop_base.html" %}
+{% block title %}BookLoop Impact{% endblock %}
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+{% block content %}
+<div class="bl-page-head">
+    <div>
+        <h2>BookLoop Sustainability &amp; Reuse Impact</h2>
+        <p>Live circular reuse tracked directly from BookLoop database records, alongside clearly marked calculated estimates.</p>
+    </div>
+</div>
+
+<!-- Measured Database Metrics -->
+<div class="bl-panel" style="padding:18px 22px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+        <h3 style="margin:0;color:#101d40;">Directly Measured Database Records</h3>
+        <span class="bl-badge badge-active">100% Verified SQLite Data</span>
+    </div>
+    <div class="bl-stats-row" style="margin-bottom:0;">
+        <div class="bl-stat-box"><small>Total Books Listed</small><strong>{{ impact.measured.total_books_listed }}</strong></div>
+        <div class="bl-stat-box"><small>Total Reused Books</small><strong>{{ impact.measured.total_books_recirculated }}</strong></div>
+        <div class="bl-stat-box"><small>Books Resold</small><strong>{{ impact.measured.books_resold }}</strong></div>
+        <div class="bl-stat-box"><small>Books Exchanged</small><strong>{{ impact.measured.books_exchanged }}</strong></div>
+        <div class="bl-stat-box"><small>Completed Transactions</small><strong>{{ impact.measured.total_completed_transactions }}</strong></div>
+        <div class="bl-stat-box"><small>Active Participating Members</small><strong>{{ impact.measured.participating_members }}</strong></div>
+        <div class="bl-stat-box"><small>Measured Reuse Rate</small><strong>{{ impact.measured.reuse_rate_percent }}%</strong></div>
+    </div>
+</div>
+
+<!-- Calculated Estimates Section (Explicitly Disclosed) -->
+<div class="bl-panel" style="border-color:#fde68a;background:#fffbeb;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <h3 style="margin:0;color:#92400e;">Calculated Estimates (Illustrative Only)</h3>
+        <span class="bl-badge badge-pending">Estimated Value &mdash; Not Directly Measured</span>
+    </div>
+    <div class="bl-stats-row" style="margin-bottom:12px;">
+        <div class="bl-stat-box" style="border-color:#fde68a;">
+            <small>Estimated Member Savings</small>
+            <strong style="color:#92400e;">&#8377;{{ '%.2f'|format(impact.estimated.estimated_savings_inr) }}</strong>
+        </div>
+        <div class="bl-stat-box" style="border-color:#fde68a;">
+            <small>Estimated Paper Reused</small>
+            <strong style="color:#92400e;">{{ impact.estimated.estimated_paper_kg_reused }} kg</strong>
+        </div>
+    </div>
+    <p style="margin:0;font-size:12px;color:#78350f;">
+        <strong>Calculation Methodology:</strong> {{ impact.estimated.methodology }}
+    </p>
+</div>
+
+<div style="display:grid;grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:20px;">
+    <div class="bl-panel">
+        <h3 style="margin-top:0;color:#101d40;">Listings vs. Completed Reuse by Category (Measured)</h3>
+        {% if impact.categories %}
+        <canvas id="categoryImpactChart" height="220"></canvas>
+        {% else %}
+        <div class="bl-empty">Charts appear automatically once listings exist.</div>
+        {% endif %}
+    </div>
+
+    <div class="bl-panel">
+        <h3 style="margin-top:0;color:#101d40;">Monthly Resales &amp; Exchanges (Measured)</h3>
+        {% if impact.monthly_activity %}
+        <canvas id="monthlyImpactChart" height="220"></canvas>
+        {% else %}
+        <div class="bl-empty">Monthly chart populates once transactions reach Completed status.</div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+(function() {
+    var categories = {{ impact.categories | tojson }};
+    if (categories.length && window.Chart) {
+        new Chart(document.getElementById('categoryImpactChart'), {
+            type: 'bar',
+            data: {
+                labels: categories.map(function(c) { return c.category; }),
+                datasets: [
+                    { label: 'Total Listed', data: categories.map(function(c) { return c.listings_count; }), backgroundColor: '#101d40' },
+                    { label: 'Completed Reuse', data: categories.map(function(c) { return c.reused_count; }), backgroundColor: '#0f766e' }
+                ]
+            },
+            options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+        });
+    }
+
+    var monthly = {{ impact.monthly_activity | tojson }};
+    if (monthly.length && window.Chart) {
+        new Chart(document.getElementById('monthlyImpactChart'), {
+            type: 'line',
+            data: {
+                labels: monthly.map(function(m) { return m.month; }),
+                datasets: [
+                    { label: 'Resales', data: monthly.map(function(m) { return m.resales; }), borderColor: '#1d4ed8', backgroundColor: 'rgba(29,78,216,0.1)', tension: 0.25 },
+                    { label: 'Exchanges', data: monthly.map(function(m) { return m.exchanges; }), borderColor: '#0f766e', backgroundColor: 'rgba(15,118,110,0.1)', tension: 0.25 }
+                ]
+            },
+            options: { responsive: true, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+        });
+    }
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,125 @@
+{% extends "bookloop_base.html" %}
+{% block title %}Seller Dashboard - My Listings{% endblock %}
+{% block content %}
+<div class="bl-page-head">
+    <div>
+        <h2>Seller Dashboard &mdash; My Listings</h2>
+        <p>Manage active, reserved, sold, and paused books and monitor real request engagement.</p>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <a class="bl-btn bl-btn-primary" href="{{ url_for('bookloop_sell') }}">+ Sell a Book</a>
+        <a class="bl-btn bl-btn-navy" href="{{ url_for('bookloop_exchange') }}">&#8644; Exchange Studio</a>
+    </div>
+</div>
+
+<!-- Seller Overview & Actual Engagement Stats -->
+<div class="bl-stats-row">
+    <div class="bl-stat-box"><small>Active Listings</small><strong>{{ status_counts.Active }}</strong></div>
+    <div class="bl-stat-box"><small>Reserved / In Handover</small><strong>{{ status_counts.Reserved }}</strong></div>
+    <div class="bl-stat-box"><small>Sold / Completed</small><strong>{{ status_counts.Completed }}</strong></div>
+    <div class="bl-stat-box"><small>Pending Requests (Action Needed)</small><strong>{{ engagement.pending_requests }}</strong></div>
+    <div class="bl-stat-box"><small>Total Requests Received</small><strong>{{ engagement.total_requests }}</strong></div>
+</div>
+
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+    <nav class="bl-pills" aria-label="Listing status filter" style="margin-bottom:0;">
+        <a class="bl-pill {{ 'active' if status_filter == 'All' else '' }}" href="{{ url_for('bookloop_my_listings', status='All', q=search_q) }}">All ({{ status_counts.All }})</a>
+        <a class="bl-pill {{ 'active' if status_filter == 'Active' else '' }}" href="{{ url_for('bookloop_my_listings', status='Active', q=search_q) }}">Active ({{ status_counts.Active }})</a>
+        <a class="bl-pill {{ 'active' if status_filter == 'Reserved' else '' }}" href="{{ url_for('bookloop_my_listings', status='Reserved', q=search_q) }}">Reserved ({{ status_counts.Reserved }})</a>
+        <a class="bl-pill {{ 'active' if status_filter == 'Completed' else '' }}" href="{{ url_for('bookloop_my_listings', status='Completed', q=search_q) }}">Sold / Completed ({{ status_counts.Completed }})</a>
+        <a class="bl-pill {{ 'active' if status_filter == 'Other' else '' }}" href="{{ url_for('bookloop_my_listings', status='Other', q=search_q) }}">Paused / Drafts ({{ status_counts.Other }})</a>
+    </nav>
+
+    <form method="GET" action="{{ url_for('bookloop_my_listings') }}" style="display:flex;gap:8px;align-items:center;">
+        <input type="hidden" name="status" value="{{ status_filter }}">
+        <input type="text" name="q" value="{{ search_q }}" placeholder="Search my listings..." style="padding:7px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:13px;">
+        <button class="bl-btn bl-btn-outline bl-btn-sm" type="submit">Filter</button>
+    </form>
+</div>
+
+{% if listings %}
+<div class="bl-panel bl-table-wrap">
+    <table class="bl-table">
+        <thead>
+            <tr>
+                <th>Book</th>
+                <th>Type &amp; Condition</th>
+                <th>Price</th>
+                <th>Engagement</th>
+                <th>Status</th>
+                <th>Updated</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in listings %}
+            <tr>
+                <td>
+                    <div style="display:flex;gap:12px;align-items:center;">
+                        <img class="bl-cover-sm" src="{{ cover_url_for(item.cover_image) }}"
+                             onerror="this.onerror=null;this.src='{{ default_cover_url }}';"
+                             alt="{{ item.title }}">
+                        <div>
+                            <a href="{{ url_for('bookloop_listing_detail', listing_id=item.listing_id) }}" style="font-weight:700;color:#0f172a;text-decoration:none;">
+                                {{ item.title }}
+                            </a>
+                            <div style="font-size:12px;color:#64748b;">{{ item.author }} &bull; {{ item.listing_id }}</div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <span class="bl-badge badge-{{ item.listing_type|lower }}">{{ item.listing_type }}</span>
+                    <span class="bl-badge badge-pending">{{ item.condition }}</span>
+                </td>
+                <td>
+                    {% if item.listing_type == 'Exchange' %}Swap Only{% else %}&#8377;{{ '%.2f'|format(item.price) }}{% endif %}
+                </td>
+                <td>
+                    <div style="font-size:12px;color:#334155;">
+                        <strong>{{ item.total_requests_count or 0 }}</strong> total request(s)
+                        {% if (item.pending_requests_count or 0) > 0 %}
+                        <div style="color:#0f766e;font-weight:700;">{{ item.pending_requests_count }} pending</div>
+                        {% endif %}
+                    </div>
+                </td>
+                <td><span class="bl-badge badge-{{ item.status|lower }}">{{ item.status }}</span></td>
+                <td>{{ item.updated_at[:10] }}</td>
+                <td>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        {% if item.status in ('Active', 'Paused') %}
+                        <a class="bl-btn bl-btn-outline bl-btn-sm" href="{{ url_for('bookloop_edit_listing', listing_id=item.listing_id) }}">Edit</a>
+                        <form method="POST" action="{{ url_for('bookloop_listing_status', listing_id=item.listing_id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="action" value="{{ 'Paused' if item.status == 'Active' else 'Active' }}">
+                            <button class="bl-btn bl-btn-warn bl-btn-sm" type="submit">{{ 'Pause' if item.status == 'Active' else 'Resume' }}</button>
+                        </form>
+                        {% if item.listing_type in ('Sale', 'Both') %}
+                        <form method="POST" action="{{ url_for('bookloop_listing_status', listing_id=item.listing_id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="action" value="Completed">
+                            <button class="bl-btn bl-btn-primary bl-btn-sm" type="submit">Mark as Sold</button>
+                        </form>
+                        {% endif %}
+                        <form method="POST" action="{{ url_for('bookloop_listing_status', listing_id=item.listing_id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="action" value="Withdrawn">
+                            <button class="bl-btn bl-btn-danger bl-btn-sm" type="submit">Delete / Withdraw</button>
+                        </form>
+                        {% elif item.status == 'Reserved' %}
+                        <a class="bl-btn bl-btn-navy bl-btn-sm" href="{{ url_for('bookloop_transactions') }}">Confirm Handover</a>
+                        {% else %}
+                        <span style="font-size:12px;color:#64748b;">Closed</span>
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="bl-panel bl-empty">
+    No listings match this filter. <a href="{{ url_for('bookloop_sell') }}" style="color:#0f766e;font-weight:700;">List a pre-owned book now</a>.
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,228 @@
+{% extends "bookloop_base.html" %}
+{% block title %}BookLoop Admin Moderation{% endblock %}
+{% block content %}
+<div class="bl-page-head">
+    <div>
+        <h2>BookLoop Marketplace Moderation</h2>
+        <p>Inspect all listings, review private member reports, manage reported members, and audit moderation history.</p>
+    </div>
+    <a class="bl-btn bl-btn-outline" href="{{ url_for('dashboard') }}">Back to Admin Dashboard</a>
+</div>
+
+<div class="bl-stats-row">
+    <div class="bl-stat-box"><small>Total Listings</small><strong>{{ overview.impact.total_books_listed }}</strong></div>
+    <div class="bl-stat-box"><small>Active Listings</small><strong>{{ overview.impact.active_listings }}</strong></div>
+    <div class="bl-stat-box"><small>Completed Transactions</small><strong>{{ overview.impact.total_completed_transactions }}</strong></div>
+    <div class="bl-stat-box"><small>Open Reports</small><strong>{{ overview.reports | selectattr('status', 'equalto', 'Open') | list | length }}</strong></div>
+</div>
+
+<div class="bl-panel">
+    <h3 style="margin-top:0;">Reported Listings Queue (Private)</h3>
+    {% if overview.reports %}
+    <div class="bl-table-wrap">
+        <table class="bl-table">
+            <thead>
+                <tr>
+                    <th>Report ID</th>
+                    <th>Listing &amp; Owner</th>
+                    <th>Reporter (Private)</th>
+                    <th>Reason &amp; Details</th>
+                    <th>Status</th>
+                    <th>Moderation Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rp in overview.reports %}
+                <tr>
+                    <td>{{ rp.report_id }}</td>
+                    <td>
+                        <div><strong>{{ rp.listing_title or 'Removed Listing' }}</strong> ({{ rp.listing_id or '—' }})</div>
+                        <div style="font-size:12px;color:#64748b;">Owner: {{ rp.reported_member_name }} ({{ rp.reported_member_id }})</div>
+                    </td>
+                    <td>{{ rp.reporter_name }} ({{ rp.reporter_member_id }})</td>
+                    <td>
+                        <strong>{{ rp.reason }}</strong>
+                        <div style="font-size:12px;color:#475569;">{{ rp.details or '' }}</div>
+                    </td>
+                    <td><span class="bl-badge badge-{{ 'pending' if rp.status == 'Open' else 'accepted' }}">{{ rp.status }}</span></td>
+                    <td>
+                        {% if rp.status == 'Open' %}
+                        <form method="POST" action="{{ url_for('admin_bookloop_resolve_report', report_id=rp.report_id) }}" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <select name="resolution_status" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px;">
+                                <option value="Upheld">Upheld</option>
+                                <option value="Reviewed">Reviewed</option>
+                                <option value="Dismissed">Dismissed</option>
+                            </select>
+                            <input type="text" name="notes" placeholder="Resolution note" maxlength="400" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px;">
+                            <label style="font-size:11px;display:flex;align-items:center;gap:4px;">
+                                <input type="checkbox" name="suspend_listing" value="1"> Suspend Listing
+                            </label>
+                            <button class="bl-btn bl-btn-navy bl-btn-sm" type="submit">Resolve</button>
+                        </form>
+                        {% else %}
+                        <span style="font-size:12px;color:#64748b;">Reviewed by {{ rp.reviewed_by or 'Admin' }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="bl-empty">No member reports submitted.</div>
+    {% endif %}
+</div>
+
+<div class="bl-panel">
+    <h3 style="margin-top:0;">Reported Users Summary</h3>
+    {% if overview.reported_members %}
+    <div class="bl-table-wrap">
+        <table class="bl-table">
+            <thead>
+                <tr>
+                    <th>Member</th>
+                    <th>Membership Status</th>
+                    <th>Total Reports</th>
+                    <th>Open Reports</th>
+                    <th>Upheld Reports</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rm in overview.reported_members %}
+                <tr>
+                    <td><strong>{{ rm.name }}</strong> ({{ rm.member_id }})</td>
+                    <td>{{ rm.membership_status }}</td>
+                    <td>{{ rm.total_reports }}</td>
+                    <td>{{ rm.open_reports }}</td>
+                    <td>{{ rm.upheld_reports }}</td>
+                    <td>
+                        <form method="POST" action="{{ url_for('admin_bookloop_suspend_member', member_id=rm.member_id) }}" style="display:flex;gap:6px;align-items:center;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="text" name="reason" placeholder="Reason" maxlength="300" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px;">
+                            <button class="bl-btn bl-btn-danger bl-btn-sm" type="submit">Suspend Active Listings</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="bl-empty">No reported members.</div>
+    {% endif %}
+</div>
+
+<div class="bl-panel">
+    <h3 style="margin-top:0;">All BookLoop Listings</h3>
+    {% if overview.listings %}
+    <div class="bl-table-wrap">
+        <table class="bl-table">
+            <thead>
+                <tr>
+                    <th>Listing</th>
+                    <th>Owner</th>
+                    <th>Type &amp; Price</th>
+                    <th>Status</th>
+                    <th>Moderation</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in overview.listings %}
+                <tr>
+                    <td>
+                        <strong>{{ item.title }}</strong> ({{ item.listing_id }})
+                        <div style="font-size:12px;color:#64748b;">{{ item.author }} &bull; {{ item.condition }}</div>
+                    </td>
+                    <td>{{ item.owner_name }} ({{ item.owner_member_id }})</td>
+                    <td>{{ item.listing_type }} &bull; &#8377;{{ '%.2f'|format(item.price) }}</td>
+                    <td><span class="bl-badge badge-{{ item.status|lower }}">{{ item.status }}</span></td>
+                    <td>
+                        <form method="POST" action="{{ url_for('admin_bookloop_moderate_listing', listing_id=item.listing_id) }}" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <select name="action" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px;">
+                                <option value="Suspend">Suspend</option>
+                                <option value="Remove">Remove</option>
+                                <option value="Restore">Restore Active</option>
+                            </select>
+                            <input type="text" name="reason" placeholder="Audit reason" maxlength="300" style="padding:5px 8px;border:1px solid #cbd5e1;border-radius:7px;font-size:12px;">
+                            <button class="bl-btn bl-btn-warn bl-btn-sm" type="submit">Apply</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="bl-empty">No BookLoop listings exist yet.</div>
+    {% endif %}
+</div>
+
+<div class="bl-panel">
+    <h3 style="margin-top:0;">Transaction Monitor</h3>
+    {% if overview.transactions %}
+    <div class="bl-table-wrap">
+        <table class="bl-table">
+            <thead>
+                <tr>
+                    <th>Tx ID</th>
+                    <th>Book</th>
+                    <th>Type</th>
+                    <th>Seller / Buyer</th>
+                    <th>Status</th>
+                    <th>Updated</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tx in overview.transactions %}
+                <tr>
+                    <td>{{ tx.transaction_id }}</td>
+                    <td>{{ tx.listing_title }}{% if tx.offered_title %} &#8644; {{ tx.offered_title }}{% endif %}</td>
+                    <td>{{ tx.transaction_type }}</td>
+                    <td>{{ tx.seller_name }} &rarr; {{ tx.buyer_name }}</td>
+                    <td><span class="bl-badge badge-accepted">{{ tx.status }}</span></td>
+                    <td>{{ tx.updated_at[:16].replace('T', ' ') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="bl-empty">No BookLoop transactions yet.</div>
+    {% endif %}
+</div>
+
+<div class="bl-panel">
+    <h3 style="margin-top:0;">Moderation Audit Trail</h3>
+    {% if overview.moderation_logs %}
+    <div class="bl-table-wrap">
+        <table class="bl-table">
+            <thead>
+                <tr>
+                    <th>When</th>
+                    <th>Admin</th>
+                    <th>Target</th>
+                    <th>Action</th>
+                    <th>Reason</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in overview.moderation_logs %}
+                <tr>
+                    <td>{{ log.created_at[:19].replace('T', ' ') }}</td>
+                    <td>{{ log.admin_username }}</td>
+                    <td>{{ log.target_type }}: {{ log.target_id }}</td>
+                    <td><strong>{{ log.action }}</strong></td>
+                    <td>{{ log.reason or '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="bl-empty">No moderation actions recorded yet.</div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "emails/email_base.html" %}
+
+{% block header_title %}Overdue Book Notice{% endblock %}
+
+{% block email_body %}
+<p style="margin:0 0 16px;">Hello <strong>{{ member_name }}</strong>,</p>
+<p style="margin:0 0 18px;">
+    Our records show that your borrowed book has passed its due date and has not yet been returned.
+</p>
+
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#fef2f2;border:1px solid #fecaca;border-radius:10px;margin:0 0 20px;">
+    <tr>
+        <td style="padding:16px 20px;font-size:14px;">
+            <p style="margin:0 0 8px;"><strong>Book Title:</strong> {{ book_title }}</p>
+            <p style="margin:0 0 8px;"><strong>Due Date:</strong> {{ due_date }}</p>
+            <p style="margin:0 0 8px;"><strong>Overdue Days:</strong> <span style="color:#b91c1c;font-weight:700;">{{ overdue_days }} day{{ 's' if overdue_days != 1 else '' }}</span></p>
+            <p style="margin:0;"><strong>Accrued Fine (Est.):</strong> Rs. {{ "%.2f"|format(estimated_fine) }}</p>
+        </td>
+    </tr>
+</table>
+
+<p style="margin:0;">Please return the book as soon as possible to stop additional daily fines from accruing.</p>
+{% endblock %}

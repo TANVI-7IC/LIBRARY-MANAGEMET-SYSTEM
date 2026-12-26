@@ -29,6 +29,7 @@ from modules.database_management import (
     get_all_transactions,
     get_overdue_transactions,
     get_library_statistics,
+    get_library_settings,
     get_low_stock_books,
     get_category_statistics,
     get_most_borrowed_books,
@@ -488,6 +489,8 @@ def view_overdue_books():
         print("\nNo overdue books found!")
         return
 
+    fine_per_day = float(get_library_settings().get("fine_per_day", 5))
+
     for book in overdue_books:
 
         print("\n-----------------------------------")
@@ -499,7 +502,7 @@ def view_overdue_books():
         print("Issue Date:", book["issue_date"])
         print("Due Date:", book["due_date"])
         print("Overdue Days:", book["overdue_days"])
-        print("Estimated Fine: Rs.", book["overdue_days"] * 5)
+        print("Estimated Fine: Rs.", round(book["overdue_days"] * fine_per_day, 2))
 
     print("\n-----------------------------------")
     print("Total Overdue Books:", len(overdue_books))
@@ -518,8 +521,8 @@ def display_library_dashboard():
     stats = get_library_statistics()
 
     print("\n--- BOOK STATISTICS ---")
-    print("Total Book Titles:", stats["total_book_titles"])
-    print("Total Book Copies:", stats["total_book_copies"])
+    print("Total Book Titles:", stats["total_books"])
+    print("Total Book Copies:", stats["total_copies"])
     print("Available Copies:", stats["available_copies"])
     print("Issued Copies:", stats["issued_copies"])
 
@@ -956,7 +959,7 @@ def main():
 
         elif choice == "10":
             if check_user_permission(current_user, "manage_members"):
-                check_membership_status()
+                check_membership()
 
         elif choice == "11":
             if check_user_permission(current_user, "manage_members"):

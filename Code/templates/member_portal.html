@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Member Portal | {{ library_settings.get('library_name', 'Smart Library') }}</title>
+    {% if session.get('username') %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/ai_assistant.css') }}">
+    {% endif %}
 
     <style>
         * { box-sizing: border-box; }
@@ -189,15 +192,19 @@
 
         .recommendation-grid {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 17px;
+            margin-bottom: 14px;
         }
 
         .recommendation-card {
             background: white;
             border: 1px solid #e2e8f0;
             border-radius: 15px;
-            padding: 21px;
+            padding: 19px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
             transition: .25s;
         }
 
@@ -206,27 +213,89 @@
             box-shadow: 0 12px 25px rgba(15,23,42,.08);
         }
 
+        .rec-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
         .recommendation-category {
             display: inline-block;
             background: #ccfbf1;
             color: #115e59;
-            padding: 6px 10px;
+            padding: 5px 10px;
             border-radius: 20px;
             font-size: 11px;
             font-weight: 700;
+        }
+
+        .recommendation-badge {
+            display: inline-block;
+            background: #e0f2fe;
+            color: #075985;
+            padding: 4px 9px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .rec-cover-wrap {
+            width: 100%;
+            display: flex;
+            justify-content: center;
             margin-bottom: 13px;
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 10px;
+        }
+
+        .rec-cover {
+            width: 118px;
+            height: 172px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 1px solid #dbe3ee;
+            box-shadow: 0 5px 14px rgba(15, 23, 42, 0.1);
+        }
+
+        .table-book-cell {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+        }
+
+        .table-book-thumb {
+            width: 36px;
+            height: 52px;
+            object-fit: cover;
+            border-radius: 5px;
+            border: 1px solid #dbe3ee;
+            flex-shrink: 0;
         }
 
         .recommendation-card h3 {
             color: #172554;
-            font-size: 17px;
-            margin: 0 0 7px;
+            font-size: 16px;
+            margin: 0 0 6px;
+        }
+
+        .recommendation-card h3 a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .recommendation-card h3 a:hover {
+            color: #0f766e;
+            text-decoration: underline;
         }
 
         .recommendation-author {
             color: #64748b;
             font-size: 13px;
-            margin-bottom: 14px;
+            margin-bottom: 11px;
         }
 
         .recommendation-reason {
@@ -236,14 +305,46 @@
             min-height: 36px;
         }
 
+        .rec-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid #f1f5f9;
+        }
+
         .recommendation-availability {
-            margin-top: 15px;
             color: #166534;
             font-size: 12px;
             font-weight: 700;
         }
 
-        @media (max-width: 900px) {
+        .recommendation-unavailable {
+            color: #b45309;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .dismiss-btn {
+            background: #f1f5f9;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 5px 10px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .dismiss-btn:hover {
+            background: #fee2e2;
+            color: #991b1b;
+            border-color: #fecaca;
+        }
+
+        @media (max-width: 1100px) {
             .recommendation-grid {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
             }
@@ -378,7 +479,13 @@
             <p>Personal Member Portal</p>
         </div>
     </div>
-    <a class="logout" href="{{ url_for('logout') }}">Logout</a>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <a class="logout" href="{{ url_for('bookloop_marketplace') }}">BookLoop Marketplace</a>
+        <a class="logout" href="{{ url_for('books') }}">Browse &amp; Reserve Books</a>
+        <a class="logout" href="{{ url_for('ebook_library') }}">E-Book Library</a>
+        <a class="logout" href="{{ url_for('ebook_bookshelf') }}">My Bookshelf</a>
+        <a class="logout" href="{{ url_for('logout') }}">Logout</a>
+    </div>
 </header>
 
 <main>
@@ -428,20 +535,43 @@
         </div>
     </section>
 
+    {% set sections = data.recommendation_sections or {} %}
+    {% for sec_key, sec_title, sec_sub, empty_msg in [
+        ('recommended_for_you', 'Recommended for You', 'Personalized blend based on your interests and reading activity', 'Check back when more books become available.'),
+        ('browsing_based', 'Based on Your Browsing History', 'Matches your recent book searches and page visits', 'Search the catalogue or open book details to personalize this section.'),
+        ('similar_to_borrowed', 'Similar to Books You Borrowed', 'Content matches based on titles, authors, and topics you borrowed', 'Borrow a book to unlock content-based matches.'),
+        ('similar_readers', 'Popular Among Similar Readers', 'Books explored by members with overlapping reading history', 'More shared borrowing activity is needed before reader matches appear.'),
+        ('related_topics', 'Explore Related Topics', 'Subjects and categories connected to your current interests', 'No additional related topics available right now.'),
+        ('discover_new', 'Discover Something New', 'Broaden your reading across new categories in our collection', 'No new discovery titles available right now.')
+    ] %}
+    {% set sec_books = sections.get(sec_key, []) %}
+    {% if sec_books or sec_key in ('recommended_for_you', 'browsing_based', 'similar_to_borrowed', 'similar_readers', 'related_topics', 'discover_new') %}
     <div class="section-heading">
-        <h2>Recommended for You</h2>
-        <span>Discover your next favourite book</span>
+        <h2>{{ sec_title }}</h2>
+        <span>{{ sec_sub }}</span>
     </div>
 
+    {% if sec_books %}
     <section class="recommendation-grid">
-        {% if data.recommendations %}
-            {% for book in data.recommendations %}
-            <article class="recommendation-card">
-                <span class="recommendation-category">
-                    {{ book.category }}
-                </span>
+        {% for book in sec_books %}
+        <article class="recommendation-card">
+            <div>
+                <div class="rec-top-row">
+                    <span class="recommendation-category">{{ book.category }}</span>
+                    <span class="recommendation-badge">{{ book.relevance_label }}</span>
+                </div>
 
-                <h3>{{ book.title }}</h3>
+                <div class="rec-cover-wrap">
+                    <img class="rec-cover"
+                         src="{{ cover_url_for(book.cover_image or book.cover_url) }}"
+                         alt="{{ book.title }} cover"
+                         loading="lazy"
+                         onerror="this.onerror=null;this.src='{{ default_cover_url }}';">
+                </div>
+
+                <h3>
+                    <a href="{{ url_for('book_details', book_id=book.book_id) }}">{{ book.title }}</a>
+                </h3>
 
                 <div class="recommendation-author">
                     By {{ book.author or 'Author not specified' }}
@@ -450,20 +580,36 @@
                 <div class="recommendation-reason">
                     {{ book.recommendation_reason }}
                 </div>
-
-                <div class="recommendation-availability">
-                    {{ book.available_copies }} {{ 'copy' if book.available_copies == 1 else 'copies' }} available
-                </div>
-            </article>
-            {% endfor %}
-        {% else %}
-            <div class="panel empty">
-                <span class="empty-icon">BOOKS</span>
-                <strong>No recommendations available right now</strong>
-                <p>Check back when more books become available.</p>
             </div>
-        {% endif %}
+
+            <div class="rec-footer">
+                {% if book.available_copies > 0 %}
+                    <span class="recommendation-availability">
+                        {{ book.available_copies }} {{ 'copy' if book.available_copies == 1 else 'copies' }} available
+                    </span>
+                {% else %}
+                    <span class="recommendation-unavailable">
+                        Unavailable (Reserve)
+                    </span>
+                {% endif %}
+
+                <form method="POST" action="{{ url_for('dismiss_recommendation') }}" style="margin:0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="book_id" value="{{ book.book_id }}">
+                    <button type="submit" class="dismiss-btn">Not interested</button>
+                </form>
+            </div>
+        </article>
+        {% endfor %}
     </section>
+    {% else %}
+    <section class="panel empty">
+        <strong>No {{ sec_title|lower }} yet</strong>
+        <p>{{ empty_msg }}</p>
+    </section>
+    {% endif %}
+    {% endif %}
+    {% endfor %}
 
     <div class="section-heading">
         <h2>My Membership</h2>
@@ -518,10 +664,19 @@
                     {% for item in data.transactions %}
                     <tr>
                         <td>
-                            <strong>{{ item.title or item.book_id }}</strong>
-                            {% if item.author %}
-                                <br><small style="color:#64748b">{{ item.author }}</small>
-                            {% endif %}
+                            <div class="table-book-cell">
+                                <img class="table-book-thumb"
+                                     src="{{ cover_url_for(item.cover_image) }}"
+                                     alt="{{ item.title or item.book_id }} cover"
+                                     loading="lazy"
+                                     onerror="this.onerror=null;this.src='{{ default_cover_url }}';">
+                                <div>
+                                    <strong>{{ item.title or item.book_id }}</strong>
+                                    {% if item.author %}
+                                        <br><small style="color:#64748b">{{ item.author }}</small>
+                                    {% endif %}
+                                </div>
+                            </div>
                         </td>
                         <td>{{ item.issue_date }}</td>
                         <td>{{ item.due_date }}</td>
@@ -539,7 +694,7 @@
         </div>
         {% else %}
             <div class="empty">
-                <span class="empty-icon">??</span>
+                <span class="empty-icon">&#128214;</span>
                 <strong>No borrowing history yet</strong>
                 <p>Your borrowed books will appear here.</p>
             </div>
@@ -566,7 +721,16 @@
                 <tbody>
                     {% for item in data.reservations %}
                     <tr>
-                        <td><strong>{{ item.title or item.book_id }}</strong></td>
+                        <td>
+                            <div class="table-book-cell">
+                                <img class="table-book-thumb"
+                                     src="{{ cover_url_for(item.cover_image) }}"
+                                     alt="{{ item.title or item.book_id }} cover"
+                                     loading="lazy"
+                                     onerror="this.onerror=null;this.src='{{ default_cover_url }}';">
+                                <strong>{{ item.title or item.book_id }}</strong>
+                            </div>
+                        </td>
                         <td>{{ item.author or '-' }}</td>
                         <td>{{ item.reservation_date }}</td>
                         <td>
@@ -581,7 +745,7 @@
         </div>
         {% else %}
             <div class="empty">
-                <span class="empty-icon">??</span>
+                <span class="empty-icon">&#128278;</span>
                 <strong>No reservations yet</strong>
                 <p>Your book reservations will appear here.</p>
             </div>
@@ -591,8 +755,11 @@
 </main>
 
 <footer>
-    ? 2026 {{ library_settings.get('library_name', 'Smart Library') }}. All rights reserved.
+    &copy; 2026 {{ library_settings.get('library_name', 'Smart Library') }}. All rights reserved.
 </footer>
 
+{% if session.get('username') %}
+    {% include 'ai_assistant/chat.html' %}
+{% endif %}
 </body>
 </html>

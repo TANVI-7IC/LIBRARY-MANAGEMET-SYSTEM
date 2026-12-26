@@ -1,713 +1,524 @@
-﻿<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ role }} Dashboard | {{ library_settings.get('library_name', 'Smart Library') }}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+{% extends "admin_base.html" %}
+{% set page_title = "Library Overview" %}
+{% set page_eyebrow = role ~ " Workspace" %}
 
-    <style>
-        * { box-sizing: border-box; }
-
-        body {
-            margin: 0;
-            background: #f4f6fb;
-            font-family: Arial, sans-serif;
-            color: #1e293b;
-        }
-
-        .dashboard-container {
-            max-width: 1450px;
-            margin: auto;
-            padding: 30px 32px 50px;
-        }
-
-        .hero {
-            background: linear-gradient(120deg, #101d40, #164e63 70%, #0f766e);
-            color: white;
-            border-radius: 23px;
-            padding: 35px 38px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 20px;
-            margin-bottom: 32px;
-            box-shadow: 0 15px 35px rgba(15, 35, 70, .15);
-        }
-
-        .hero-brand {
-            display: flex;
-            align-items: center;
-            gap: 17px;
-        }
-
-        .hero-icon {
-            width: 64px;
-            height: 64px;
-            border-radius: 19px;
-            display: grid;
-            place-items: center;
-            font-size: 32px;
-            background: rgba(255,255,255,.13);
-        }
-
-        .hero h1 {
-            font-size: 27px;
-            margin: 0 0 8px;
-        }
-
-        .hero h2 {
-            color: #a5f3fc;
-            font-size: 15px;
-            font-weight: 500;
-            margin: 0;
-        }
-
-        .hero p {
-            color: #dbeafe;
-            margin: 13px 0 0;
-            font-size: 14px;
-        }
-
-        .hero-right {
-            display: flex;
-            align-items: center;
-            gap: 15px;
-        }
-
-        .role-label {
-            padding: 9px 15px;
-            background: rgba(255,255,255,.13);
-            border: 1px solid rgba(255,255,255,.18);
-            border-radius: 30px;
-            font-size: 13px;
-        }
-
-        .logout {
-            background: #ef4444;
-            color: white;
-            text-decoration: none;
-            padding: 12px 19px;
-            border-radius: 10px;
-            font-weight: bold;
-            transition: .2s;
-        }
-
-        .logout:hover { background: #dc2626; transform: translateY(-2px); }
-
-        .section {
-            margin-bottom: 34px;
-        }
-
-        .section-heading {
-            display: flex;
-            justify-content: space-between;
-            align-items: end;
-            gap: 15px;
-            margin-bottom: 17px;
-            flex-wrap: wrap;
-        }
-
-        .section-heading h2 {
-            color: #172554;
-            font-size: 21px;
-            margin: 0 0 6px;
-        }
-
-        .section-heading p {
-            color: #64748b;
-            font-size: 13px;
-            margin: 0;
-        }
-
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 17px;
-        }
-
-        .stat-card {
-            background: white;
-            border: 1px solid #e8edf5;
-            border-radius: 17px;
-            padding: 21px;
-            box-shadow: 0 5px 17px rgba(15,23,42,.035);
-            transition: .2s;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .stat-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 12px 25px rgba(15,23,42,.08);
-        }
-
-        .stat-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 19px;
-        }
-
-        .stat-icon {
-            width: 44px;
-            height: 44px;
-            border-radius: 13px;
-            display: grid;
-            place-items: center;
-            font-size: 22px;
-        }
-
-        .blue { background: #e0f2fe; }
-        .green { background: #dcfce7; }
-        .purple { background: #ede9fe; }
-        .orange { background: #ffedd5; }
-        .red { background: #fee2e2; }
-        .teal { background: #ccfbf1; }
-        .pink { background: #fce7f3; }
-
-        .stat-label {
-            color: #64748b;
-            font-size: 13px;
-            font-weight: 600;
-        }
-
-        .stat-number {
-            font-size: 30px;
-            color: #172554;
-            font-weight: 800;
-            margin: 0;
-        }
-
-        .stat-note {
-            color: #94a3b8;
-            font-size: 11px;
-            margin-top: 7px;
-        }
-
-        .content-grid {
-            display: grid;
-            grid-template-columns: 1.1fr .9fr;
-            gap: 20px;
-        }
-
-        .panel {
-            background: white;
-            border: 1px solid #e8edf5;
-            border-radius: 18px;
-            padding: 23px;
-            box-shadow: 0 5px 17px rgba(15,23,42,.035);
-            min-width: 0;
-        }
-
-        .panel-heading {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 21px;
-        }
-
-        .panel-heading h3 {
-            color: #172554;
-            font-size: 16px;
-            margin: 0;
-        }
-
-        .panel-subtitle {
-            color: #94a3b8;
-            font-size: 11px;
-            margin-top: 5px;
-        }
-
-        .category-row { margin-bottom: 19px; }
-        .category-row:last-child { margin-bottom: 0; }
-
-        .category-info {
-            display: flex;
-            justify-content: space-between;
-            gap: 10px;
-            font-size: 12px;
-            margin-bottom: 8px;
-        }
-
-        .category-name { color: #334155; font-weight: 700; }
-        .category-count { color: #64748b; }
-
-        .progress-track {
-            height: 9px;
-            background: #edf2f7;
-            border-radius: 20px;
-            overflow: hidden;
-        }
-
-        .progress-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #0d9488, #38bdf8);
-            border-radius: 20px;
-            min-width: 2px;
-        }
-
-        .empty-state {
-            padding: 25px 15px;
-            text-align: center;
-            color: #94a3b8;
-            font-size: 13px;
-            background: #f8fafc;
-            border-radius: 12px;
-        }
-
-        .empty-icon {
-            display: block;
-            font-size: 27px;
-            margin-bottom: 9px;
-        }
-
-        .data-list { display: flex; flex-direction: column; }
-
-        .data-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            padding: 14px 0;
-            border-bottom: 1px solid #edf1f6;
-            font-size: 12px;
-        }
-
-        .data-item:last-child { border-bottom: none; }
-
-        .data-main { min-width: 0; }
-        .data-title {
-            color: #26364d;
-            font-weight: 700;
-            margin-bottom: 5px;
-            overflow-wrap: anywhere;
-        }
-
-        .data-meta { color: #94a3b8; font-size: 11px; }
-
-        .status {
-            padding: 6px 10px;
-            border-radius: 20px;
-            font-size: 10px;
-            font-weight: 700;
-            white-space: nowrap;
-        }
-
-        .status-ready { background: #dcfce7; color: #166534; }
-        .status-waiting { background: #fef3c7; color: #92400e; }
-        .status-issued { background: #dbeafe; color: #1d4ed8; }
-        .status-returned { background: #e2e8f0; color: #475569; }
-        .status-overdue { background: #fee2e2; color: #b91c1c; }
-
-        .actions-grid {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 13px;
-        }
-
-        .action-link {
-            background: white;
-            color: #26364d;
-            padding: 18px;
-            border-radius: 14px;
-            border: 1px solid #e5eaf2;
-            text-decoration: none;
-            font-size: 13px;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            transition: .2s;
-        }
-
-        .action-link:hover {
-            border-color: #0d9488;
-            background: #f0fdfa;
-            transform: translateY(-3px);
-            box-shadow: 0 8px 17px rgba(13,148,136,.08);
-        }
-
-        .action-arrow { color: #0d9488; font-size: 19px; }
-
-        .footer {
-            text-align: center;
-            padding: 22px 10px 0;
-            color: #94a3b8;
-            font-size: 12px;
-        }
-
-        @media(max-width: 950px) {
-            .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .content-grid { grid-template-columns: 1fr; }
-            .actions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        }
-
-        @media(max-width: 600px) {
-            .dashboard-container { padding: 17px 13px 35px; }
-            .hero { padding: 25px 20px; }
-            .hero h1 { font-size: 21px; }
-            .hero-icon { width: 50px; height: 50px; font-size: 25px; }
-            .hero-right { width: 100%; justify-content: space-between; }
-            .stats-grid { gap: 10px; }
-            .stat-card { padding: 14px; }
-            .stat-number { font-size: 24px; }
-            .stat-icon { width: 37px; height: 37px; font-size: 18px; }
-            .actions-grid { grid-template-columns: 1fr; }
-            .panel { padding: 17px; }
-        }
-            .dashboard-layout { display:flex; min-height:100vh; }
-        .sidebar { width:255px; flex-shrink:0; background:linear-gradient(180deg,#101b32,#142b43); color:white; padding:28px 20px; }
-        .sidebar h2 { font-size:21px; padding:8px 10px 25px; border-bottom:1px solid rgba(255,255,255,.1); margin-bottom:25px; }
-        .sidebar .nav-label { color:#8298b5; font-size:10px; font-weight:800; letter-spacing:1.8px; padding:12px 12px 9px; text-transform:uppercase; }
-        .sidebar a { display:flex; align-items:center; gap:13px; padding:13px 14px; margin:6px 0; border-radius:12px; color:#c1d0e1; text-decoration:none; font-size:13px; font-weight:600; }
-        .sidebar a:hover { color:white; background:rgba(45,212,191,.12); }
-        .sidebar a.active { color:white; background:linear-gradient(100deg,#087f83,#119c98); }
-        .sidebar .role-card { margin:25px 4px 15px; padding:15px; background:rgba(255,255,255,.06); border-radius:13px; }
-        .sidebar .role-card small { display:block; color:#91a5bf; font-size:10px; margin-bottom:6px; }
-        .sidebar .role-card strong { color:#5eead4; font-size:13px; }
-        .dashboard-content { flex:1; min-width:0; }
-        @media(max-width:768px) { .dashboard-layout { flex-direction:column; } .sidebar { width:100%; } }
-            .dashboard-layout { display:flex; min-height:100vh; }
-        .sidebar { width:255px; flex-shrink:0; background:linear-gradient(180deg,#101b32,#142b43); color:white; padding:28px 20px; }
-        .sidebar h2 { font-size:21px; padding:8px 10px 25px; border-bottom:1px solid rgba(255,255,255,.1); margin-bottom:25px; }
-        .sidebar .nav-label { color:#8298b5; font-size:10px; font-weight:800; letter-spacing:1.8px; padding:12px 12px 9px; text-transform:uppercase; }
-        .sidebar a { display:flex; align-items:center; gap:13px; padding:13px 14px; margin:6px 0; border-radius:12px; color:#c1d0e1; text-decoration:none; font-size:13px; font-weight:600; }
-        .sidebar a:hover { color:white; background:rgba(45,212,191,.12); }
-        .sidebar a.active { color:white; background:linear-gradient(100deg,#087f83,#119c98); }
-        .sidebar .role-card { margin:25px 4px 15px; padding:15px; background:rgba(255,255,255,.06); border-radius:13px; }
-        .sidebar .role-card small { display:block; color:#91a5bf; font-size:10px; margin-bottom:6px; }
-        .sidebar .role-card strong { color:#5eead4; font-size:13px; }
-        .dashboard-content { flex:1; min-width:0; }
-        @media(max-width:768px) { .dashboard-layout { flex-direction:column; } .sidebar { width:100%; } }
-            .dashboard-layout { display:flex; min-height:100vh; }
-        .sidebar { width:255px; flex-shrink:0; background:linear-gradient(180deg,#101b32,#142b43); color:white; padding:28px 20px; }
-        .sidebar h2 { font-size:21px; padding:8px 10px 25px; border-bottom:1px solid rgba(255,255,255,.1); margin-bottom:25px; }
-        .sidebar .nav-label { color:#8298b5; font-size:10px; font-weight:800; letter-spacing:1.8px; padding:12px 12px 9px; text-transform:uppercase; }
-        .sidebar a { display:flex; align-items:center; gap:13px; padding:13px 14px; margin:6px 0; border-radius:12px; color:#c1d0e1; text-decoration:none; font-size:13px; font-weight:600; }
-        .sidebar a:hover { color:white; background:rgba(45,212,191,.12); }
-        .sidebar a.active { color:white; background:linear-gradient(100deg,#087f83,#119c98); }
-        .sidebar .role-card { margin:25px 4px 15px; padding:15px; background:rgba(255,255,255,.06); border-radius:13px; }
-        .sidebar .role-card small { display:block; color:#91a5bf; font-size:10px; margin-bottom:6px; }
-        .sidebar .role-card strong { color:#5eead4; font-size:13px; }
-        .dashboard-content { flex:1; min-width:0; }
-        @media(max-width:768px) { .dashboard-layout { flex-direction:column; } .sidebar { width:100%; } }
-    </style>
-</head>
-
-<body>
-<div class="dashboard-layout">
-    <aside class="sidebar">
-        <h2>📚 {{ library_settings.get('library_name', 'Smart Library') }}</h2>
-        <div class="nav-label">Workspace</div>
-        <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'dashboard' %}active{% endif %}">▦ Dashboard</a>
-        <div class="nav-label">Digital Library</div>
-        <a href="{{ url_for('ebook_library') }}" class="{% if request.endpoint == 'ebook_library' %}active{% endif %}">📚 Browse E-Books</a>
-        {% if session.get('role') in ['Admin', 'Librarian'] %}
-        <a href="{{ url_for('upload_ebook') }}" class="{% if request.endpoint == 'upload_ebook' %}active{% endif %}">☁️ Upload E-Book</a>
-        {% endif %}
-        {% if session.get('role') == 'Admin' %}
-        <a href="{{ url_for('manage_ebooks') }}" class="{% if request.endpoint == 'manage_ebooks' %}active{% endif %}">✦ Manage Submissions</a>
-        {% endif %}
-        <div class="role-card">
-            <small>YOUR ACCOUNT</small>
-            <strong>{{ session.get('role', 'Member') }}</strong>
+{% block content %}
+<section class="ledger-header" aria-labelledby="dashboardHeading">
+    <div>
+        <div class="ledger-kicker">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-book-crest"></use></svg>
+            <span>{{ role }} Control Desk</span>
         </div>
-        <a href="{{ url_for('logout') }}" class="logout-link">↪ Sign Out</a>
-    </aside>
-    <main class="dashboard-content">
-<div class="dashboard-container">
+        <h2 id="dashboardHeading" class="ledger-title">{{ library_settings.get('library_name', 'Smart Library') }}</h2>
+        <p class="ledger-subtitle">Signed in as {{ username }}. Live catalogue, circulation, reservation, and fine balances from the library ledger.</p>
+    </div>
+    <div class="ledger-meta">
+        <span class="ledger-tag tabular">Loan Term: {{ library_settings.get('loan_period', 14) }} days</span>
+        <span class="ledger-tag tabular">Fine Rate: ₹{{ library_settings.get('fine_per_day', 5) }}/day</span>
+    </div>
+</section>
 
-    <header class="hero">
-        <div>
-            <div class="hero-brand">
-                <div class="hero-icon">📚</div>
-                <div>
-                    <h1>{{ library_settings.get('library_name', 'Smart Library') }}</h1>
-                    <h2>{{ role }} Workspace</h2>
+<!-- Seven-Metric Summary Strip -->
+<section class="summary-strip" aria-label="Library summary metrics">
+    <div class="metric-cell {% if statistics.get('overdue_books', 0)|int > 0 %}is-alert{% endif %}">
+        <div class="metric-head">
+            <span>Overdue Books</span>
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-clock"></use></svg>
+        </div>
+        <p class="metric-value">{{ statistics.get('overdue_books', 0) }}</p>
+        <div class="metric-note">Past due date</div>
+    </div>
+
+    <div class="metric-cell">
+        <div class="metric-head">
+            <span>Reservations</span>
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-bookmark"></use></svg>
+        </div>
+        <p class="metric-value">{{ reservations|length }}</p>
+        <div class="metric-note">Waiting or ready</div>
+    </div>
+
+    <div class="metric-cell">
+        <div class="metric-head">
+            <span>Available Copies</span>
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-check"></use></svg>
+        </div>
+        <p class="metric-value">{{ statistics.get('available_copies', 0) }}</p>
+        <div class="metric-note tabular">Of {{ statistics.get('total_copies', 0) }} copies</div>
+    </div>
+
+    <div class="metric-cell">
+        <div class="metric-head">
+            <span>Total Titles</span>
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-books"></use></svg>
+        </div>
+        <p class="metric-value">{{ statistics.get('total_books', 0) }}</p>
+        <div class="metric-note">Catalogued works</div>
+    </div>
+
+    <div class="metric-cell">
+        <div class="metric-head">
+            <span>Total Members</span>
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-members"></use></svg>
+        </div>
+        <p class="metric-value">{{ statistics.get('total_members', 0) }}</p>
+        <div class="metric-note tabular">{{ statistics.get('active_members', 0) }} active</div>
+    </div>
+
+    <div class="metric-cell">
+        <div class="metric-head">
+            <span>Currently Issued</span>
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-issue"></use></svg>
+        </div>
+        <p class="metric-value">{{ statistics.get('currently_issued', 0) }}</p>
+        <div class="metric-note">Active loans</div>
+    </div>
+
+    <div class="metric-cell">
+        <div class="metric-head">
+            <span>Total Fines</span>
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-fines"></use></svg>
+        </div>
+        {% set total_fines_val = statistics.get('total_fines', 0)|float %}
+        <p class="metric-value">₹{% if total_fines_val % 1 == 0 %}{{ total_fines_val|int }}{% else %}{{ '%.2f'|format(total_fines_val) }}{% endif %}</p>
+        <div class="metric-note">Recorded on returns</div>
+    </div>
+</section>
+
+<!-- Four Primary Dashboard Panels -->
+<div class="dashboard-grid">
+    <!-- Panel 1: Overdue Books -->
+    <section class="panel" aria-labelledby="panelOverdue">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title-row">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-clock"></use></svg>
+                    <h3 id="panelOverdue" class="panel-title">Overdue Books</h3>
                 </div>
+                <p class="panel-subtitle">Issued volumes past their scheduled return date</p>
             </div>
-            <p>Welcome back, {{ username }}! Here's your library at a glance.</p>
-        </div>
-
-        <div class="hero-right">
-            <span class="role-label">{{ role }} Account</span>
-            <a href="{{ url_for('logout') }}" class="logout">Logout ↗</a>
-        </div>
-    </header>
-
-
-    {% if role == "Admin" %}
-
-    <section class="section">
-        <div class="section-heading">
-            <div>
-                <h2>Administrator Overview</h2>
-                <p>Your library's performance and current status.</p>
+            <div class="panel-actions">
+                {% if role in ('Admin', 'Librarian') %}
+                <a href="{{ url_for('email_notifications_dashboard') }}" class="panel-link panel-link-accent" title="Open Email Notifications to send reminders">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-mail"></use></svg>
+                    <span>Email Reminders</span>
+                </a>
+                {% endif %}
+                <a href="{{ url_for('return_book') }}" class="panel-link">Return Desk</a>
             </div>
         </div>
 
-        <div class="stats-grid">
-            <div class="stat-card">
-                <div class="stat-top"><span class="stat-label">Book Titles</span><span class="stat-icon blue">📚</span></div>
-                <p class="stat-number">{{ statistics.get('total_books', 0) }}</p>
-                <div class="stat-note">Different titles in catalogue</div>
+        <div class="panel-body">
+            {% if overdue_transactions %}
+            <div class="table-scroll">
+                <table class="ledger-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Title &amp; ID</th>
+                            <th scope="col">Member</th>
+                            <th scope="col">Due Date</th>
+                            <th scope="col">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaction in overdue_transactions[:6] %}
+                        <tr data-searchable-member="{{ transaction['member_name'] }} {{ transaction['member_id'] }}">
+                            <td>
+                                <div class="row-primary">{{ transaction['title'] }}</div>
+                                <div class="row-secondary tabular">Loan #{{ transaction['transaction_id'] }} · {{ transaction['book_id'] }}</div>
+                            </td>
+                            <td>
+                                <div class="row-primary">{{ transaction['member_name'] }}</div>
+                                <div class="row-secondary tabular">{{ transaction['member_id'] }}</div>
+                            </td>
+                            <td class="tabular">{{ transaction['due_date'] }}</td>
+                            <td>
+                                <span class="status-tag status-overdue">{{ transaction['overdue_days'] }}d overdue</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
             </div>
-            <div class="stat-card">
-                <div class="stat-top"><span class="stat-label">Total Copies</span><span class="stat-icon purple">📖</span></div>
-                <p class="stat-number">{{ statistics.get('total_copies', 0) }}</p>
-                <div class="stat-note">Physical book copies</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-top"><span class="stat-label">Available Copies</span><span class="stat-icon green">✅</span></div>
-                <p class="stat-number">{{ statistics.get('available_copies', 0) }}</p>
-                <div class="stat-note">Ready to be borrowed</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-top"><span class="stat-label">Total Members</span><span class="stat-icon orange">👥</span></div>
-                <p class="stat-number">{{ statistics.get('total_members', 0) }}</p>
-                <div class="stat-note">Registered library members</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-top"><span class="stat-label">Currently Issued</span><span class="stat-icon teal">📕</span></div>
-                <p class="stat-number">{{ statistics.get('currently_issued', 0) }}</p>
-                <div class="stat-note">Books currently borrowed</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-top"><span class="stat-label">Overdue Books</span><span class="stat-icon red">⏰</span></div>
-                <p class="stat-number">{{ statistics.get('overdue_books', 0) }}</p>
-                <div class="stat-note">Books past their due date</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-top"><span class="stat-label">Total Fines</span><span class="stat-icon pink">₹</span></div>
-                <p class="stat-number">₹{{ statistics.get('total_fines', 0) }}</p>
-                <div class="stat-note">Fines recorded in transactions</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-top"><span class="stat-label">Active Reservations</span><span class="stat-icon blue">🔖</span></div>
-                <p class="stat-number">{{ reservations|length }}</p>
-                <div class="stat-note">Waiting or ready reservations</div>
-            </div>
-        </div>
-    </section>
-
-    {% elif role == "Librarian" %}
-
-    <section class="section">
-        <div class="section-heading">
-            <div>
-                <h2>Librarian Overview</h2>
-                <p>Monitor your daily library operations.</p>
-            </div>
-        </div>
-        <div class="stats-grid">
-            <div class="stat-card"><div class="stat-top"><span class="stat-label">Book Titles</span><span class="stat-icon blue">📚</span></div><p class="stat-number">{{ statistics.get('total_books', 0) }}</p><div class="stat-note">Catalogue titles</div></div>
-            <div class="stat-card"><div class="stat-top"><span class="stat-label">Available Copies</span><span class="stat-icon green">✅</span></div><p class="stat-number">{{ statistics.get('available_copies', 0) }}</p><div class="stat-note">Ready to borrow</div></div>
-            <div class="stat-card"><div class="stat-top"><span class="stat-label">Currently Issued</span><span class="stat-icon purple">📕</span></div><p class="stat-number">{{ statistics.get('currently_issued', 0) }}</p><div class="stat-note">Currently borrowed</div></div>
-            <div class="stat-card"><div class="stat-top"><span class="stat-label">Overdue Books</span><span class="stat-icon red">⏰</span></div><p class="stat-number">{{ statistics.get('overdue_books', 0) }}</p><div class="stat-note">Past due date</div></div>
-            <div class="stat-card"><div class="stat-top"><span class="stat-label">Active Reservations</span><span class="stat-icon teal">🔖</span></div><p class="stat-number">{{ reservations|length }}</p><div class="stat-note">Waiting or ready</div></div>
-        </div>
-    </section>
-
-    {% elif role == "Staff" %}
-
-    <section class="section">
-        <div class="section-heading">
-            <div>
-                <h2>Staff Overview</h2>
-                <p>Your daily library activity at a glance.</p>
-            </div>
-        </div>
-        <div class="stats-grid">
-            <div class="stat-card"><div class="stat-top"><span class="stat-label">Book Titles</span><span class="stat-icon blue">📚</span></div><p class="stat-number">{{ statistics.get('total_books', 0) }}</p><div class="stat-note">Catalogue titles</div></div>
-            <div class="stat-card"><div class="stat-top"><span class="stat-label">Available Copies</span><span class="stat-icon green">✅</span></div><p class="stat-number">{{ statistics.get('available_copies', 0) }}</p><div class="stat-note">Ready to borrow</div></div>
-            <div class="stat-card"><div class="stat-top"><span class="stat-label">Currently Issued</span><span class="stat-icon purple">📕</span></div><p class="stat-number">{{ statistics.get('currently_issued', 0) }}</p><div class="stat-note">Books currently borrowed</div></div>
-        </div>
-    </section>
-
-    {% endif %}
-
-
-    <section class="section">
-        <div class="section-heading">
-            <div>
-                <h2>Catalogue Insights</h2>
-                <p>Explore how your book collection is distributed across categories.</p>
-            </div>
-        </div>
-
-        <div class="panel">
-            <div class="panel-heading">
-                <div>
-                    <h3>Book Categories</h3>
-                    <div class="panel-subtitle">Number of titles in each category</div>
-                </div>
-                <span class="stat-icon blue">📊</span>
-            </div>
-
-            {% if categories %}
-                {% for category in categories %}
-                <div class="category-row">
-                    <div class="category-info">
-                        <span class="category-name">{{ category['category'] }}</span>
-                        <span class="category-count">{{ category['total_titles'] }} titles · {{ category['total_copies'] }} copies</span>
-                    </div>
-                    <div class="progress-track">
-                        <div class="progress-fill" style="width: {{ (category['total_titles'] / statistics.get('total_books', 1) * 100) if statistics.get('total_books', 0) else 0 }}%;"></div>
-                    </div>
-                </div>
-                {% endfor %}
             {% else %}
-                <div class="empty-state"><span class="empty-icon">📚</span>No category information is available yet.</div>
+            <div class="empty-ledger">
+                <svg class="icon" aria-hidden="true"><use href="#icon-check"></use></svg>
+                <p>No overdue loans. All issued volumes are within their due dates.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="panel-footer">
+            <span>{{ overdue_transactions|length }} total overdue loan{{ '' if overdue_transactions|length == 1 else 's' }}</span>
+            {% if role in ('Admin', 'Librarian') %}
+            <a href="{{ url_for('management', page='reports') }}" class="inline-link">Open overdue report</a>
+            {% else %}
+            <a href="{{ url_for('view_transactions') }}" class="inline-link">View transactions</a>
             {% endif %}
         </div>
     </section>
 
-
-    {% if role in ("Admin", "Librarian") %}
-    <section class="section">
-        <div class="content-grid">
-
-            <div class="panel">
-                <div class="panel-heading">
-                    <div>
-                        <h3>Active Reservations</h3>
-                        <div class="panel-subtitle">Books waiting for collection or ready to collect</div>
-                    </div>
-                    <span class="stat-icon teal">🔖</span>
+    <!-- Panel 2: Reservations -->
+    <section class="panel" aria-labelledby="panelReservations">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title-row">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-bookmark"></use></svg>
+                    <h3 id="panelReservations" class="panel-title">Reservations</h3>
                 </div>
-
-                {% if reservations %}
-                <div class="data-list">
-                    {% for reservation in reservations[:5] %}
-                    <div class="data-item">
-                        <div class="data-main">
-                            <div class="data-title">{{ reservation['title'] }}</div>
-                            <div class="data-meta">{{ reservation['member_name'] }} · {{ reservation['member_id'] }}</div>
-                        </div>
-                        <span class="status {{ 'status-ready' if reservation['status'] == 'Ready' else 'status-waiting' }}">{{ reservation['status'] }}</span>
-                    </div>
-                    {% endfor %}
-                </div>
-                {% else %}
-                <div class="empty-state"><span class="empty-icon">🔖</span>No active reservations yet.</div>
-                {% endif %}
+                <p class="panel-subtitle">Hold queue waiting for copies or ready at the desk</p>
             </div>
-
-
-            <div class="panel">
-                <div class="panel-heading">
-                    <div>
-                        <h3>Overdue Books</h3>
-                        <div class="panel-subtitle">Transactions requiring attention</div>
-                    </div>
-                    <span class="stat-icon red">⏰</span>
-                </div>
-
-                {% if overdue_transactions %}
-                <div class="data-list">
-                    {% for transaction in overdue_transactions[:5] %}
-                    <div class="data-item">
-                        <div class="data-main">
-                            <div class="data-title">{{ transaction['title'] }}</div>
-                            <div class="data-meta">{{ transaction['member_name'] }} · {{ transaction['member_id'] }}</div>
-                        </div>
-                        <span class="status status-overdue">{{ transaction['overdue_days'] }} days late</span>
-                    </div>
-                    {% endfor %}
-                </div>
-                {% else %}
-                <div class="empty-state"><span class="empty-icon">🎉</span>No overdue books. Everything is on track!</div>
-                {% endif %}
+            <div class="panel-actions">
+                <a href="{{ url_for('management', page='reservations') }}" class="panel-link">
+                    {% if role in ('Admin', 'Librarian') %}Manage Queue{% else %}View Queue{% endif %}
+                </a>
             </div>
+        </div>
 
+        <div class="panel-body">
+            {% if reservations %}
+            <div class="table-scroll">
+                <table class="ledger-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Book</th>
+                            <th scope="col">Member</th>
+                            <th scope="col">Reserved</th>
+                            <th scope="col">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for reservation in reservations[:6] %}
+                        <tr data-searchable-member="{{ reservation['member_name'] }} {{ reservation['member_id'] }}">
+                            <td>
+                                <div class="row-primary">{{ reservation['title'] }}</div>
+                                <div class="row-secondary tabular">{{ reservation['book_id'] }}</div>
+                            </td>
+                            <td>
+                                <div class="row-primary">{{ reservation['member_name'] }}</div>
+                                <div class="row-secondary tabular">{{ reservation['member_id'] }}</div>
+                            </td>
+                            <td class="tabular">{{ reservation['reservation_date'] }}</td>
+                            <td>
+                                <span class="status-tag {{ 'status-ready' if reservation['status'] == 'Ready' else 'status-waiting' }}">{{ reservation['status'] }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-ledger">
+                <svg class="icon" aria-hidden="true"><use href="#icon-bookmark"></use></svg>
+                <p>No active reservations are currently waiting or ready.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="panel-footer">
+            <span>{{ reservations|length }} active reservation{{ '' if reservations|length == 1 else 's' }}</span>
+            <a href="{{ url_for('management', page='reservations') }}" class="inline-link">View reservation queue</a>
         </div>
     </section>
 
-
-    <section class="section">
-        <div class="panel">
-            <div class="panel-heading">
-                <div>
-                    <h3>Recent Transactions</h3>
-                    <div class="panel-subtitle">Latest book issue and return activity</div>
+    <!-- Panel 3: Recent Transactions (Newest First from Backend) -->
+    <section class="panel" aria-labelledby="panelTransactions">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title-row">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-ledger"></use></svg>
+                    <h3 id="panelTransactions" class="panel-title">Recent Transactions</h3>
                 </div>
-                <span class="stat-icon purple">📋</span>
+                <p class="panel-subtitle">Latest five circulation entries in newest-first order</p>
             </div>
+            <div class="panel-actions">
+                {% if role in ('Admin', 'Librarian') %}
+                <a href="{{ url_for('management', page='fines') }}" class="panel-link panel-link-accent" title="Open Fine Management to record payments">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-fines"></use></svg>
+                    <span>Open Fine Management</span>
+                </a>
+                {% endif %}
+                <a href="{{ url_for('view_transactions') }}" class="panel-link">All Entries</a>
+            </div>
+        </div>
 
+        <div class="panel-body">
             {% if recent_transactions %}
-            <div class="data-list">
-                {% for transaction in recent_transactions %}
-                <div class="data-item">
-                    <div class="data-main">
-                        <div class="data-title">{{ transaction['title'] }}</div>
-                        <div class="data-meta">{{ transaction['member_name'] }} · {{ transaction['issue_date'] }}</div>
+            <div class="table-scroll">
+                <table class="ledger-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Loan</th>
+                            <th scope="col">Book &amp; Member</th>
+                            <th scope="col">Issued / Due</th>
+                            <th scope="col">Fine</th>
+                            <th scope="col">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for transaction in recent_transactions %}
+                        <tr data-searchable-member="{{ transaction['member_name'] }} {{ transaction['member_id'] }}">
+                            <td class="tabular">#{{ transaction['transaction_id'] }}</td>
+                            <td>
+                                <div class="row-primary">{{ transaction['title'] }}</div>
+                                <div class="row-secondary">{{ transaction['member_name'] }} ({{ transaction['member_id'] }})</div>
+                            </td>
+                            <td class="tabular">
+                                <div class="row-primary">{{ transaction['issue_date'] }}</div>
+                                <div class="row-secondary">Due {{ transaction['due_date'] }}</div>
+                            </td>
+                            <td class="tabular">
+                                {% set fine_val = (transaction['fine_amount'] or 0)|float %}
+                                {% if fine_val > 0 %}
+                                    ₹{% if fine_val % 1 == 0 %}{{ fine_val|int }}{% else %}{{ '%.2f'|format(fine_val) }}{% endif %}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="status-tag {{ 'status-issued' if transaction['status'] == 'Issued' else 'status-returned' }}">{{ transaction['status'] }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-ledger">
+                <svg class="icon" aria-hidden="true"><use href="#icon-ledger"></use></svg>
+                <p>No circulation transactions recorded yet.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="panel-footer">
+            <span>Ordered newest first by transaction ID</span>
+            <a href="{{ url_for('view_transactions') }}" class="inline-link">Open full ledger</a>
+        </div>
+    </section>
+
+    <!-- Panel 4: Collection by Category -->
+    <section class="panel" aria-labelledby="panelCategories">
+        <div class="panel-header">
+            <div>
+                <div class="panel-title-row">
+                    <svg class="icon" aria-hidden="true"><use href="#icon-books"></use></svg>
+                    <h3 id="panelCategories" class="panel-title">Collection by Category</h3>
+                </div>
+                <p class="panel-subtitle">Distribution of catalogued titles and available copies</p>
+            </div>
+            <div class="panel-actions">
+                <a href="{{ url_for('books') }}" class="panel-link">View Inventory</a>
+            </div>
+        </div>
+
+        <div class="panel-body panel-body-padded">
+            {% if categories %}
+            <div class="category-list">
+                {% set total_titles_denom = statistics.get('total_books', 0)|int %}
+                {% for category in categories %}
+                <div class="category-item">
+                    <div class="category-row-top">
+                        <span class="category-name">{{ category['category'] }}</span>
+                        <span class="category-stats">{{ category['total_titles'] }} titles · {{ category['available_copies'] }}/{{ category['total_copies'] }} available</span>
                     </div>
-                    <span class="status {{ 'status-issued' if transaction['status'] == 'Issued' else 'status-returned' }}">{{ transaction['status'] }}</span>
+                    <div class="category-rule-track" aria-hidden="true">
+                        <div class="category-rule-fill" style="width: {{ ((category['total_titles'] / total_titles_denom) * 100)|round(1) if total_titles_denom > 0 else 0 }}%;"></div>
+                    </div>
                 </div>
                 {% endfor %}
             </div>
             {% else %}
-            <div class="empty-state"><span class="empty-icon">📋</span>No transactions yet. New book activity will appear here.</div>
-            {% endif %}
-        </div>
-    </section>
-    {% endif %}
-
-
-    <section class="section">
-        <div class="section-heading">
-            <div>
-                <h2>{% if role == "Admin" %}Administration{% elif role == "Librarian" %}Library Operations{% else %}Staff Operations{% endif %}</h2>
-                <p>Quick access to your permitted library tasks.</p>
+            <div class="empty-ledger">
+                <svg class="icon" aria-hidden="true"><use href="#icon-books"></use></svg>
+                <p>No category records are available yet.</p>
             </div>
+            {% endif %}
         </div>
 
-        <div class="actions-grid">
-
-            {% if role == "Admin" %}
-            <a class="action-link" href="{{ url_for('books') }}">📚 View Books <span class="action-arrow">→</span></a>
-            <a class="action-link" href="{{ url_for('add_book') }}">➕ Add Books <span class="action-arrow">→</span></a>
-            <a class="action-link" href="{{ url_for('issue_book') }}">📤 Issue Books <span class="action-arrow">→</span></a>
-            <a class="action-link" href="{{ url_for('manage_members') }}">👥 Manage Members <span class="action-arrow">→</span></a>
-            <a class="action-link" href="{{ url_for('management', page='staff_accounts') }}">🧑‍💼 Staff Accounts <span class="action-arrow">→</span></a>
-            <a class="action-link" href="{{ url_for('view_transactions') }}">📋 Transactions <span class="action-arrow">→</span></a>
-            <a class="action-link" href="{{ url_for('management', page='reports') }}">📊 Reports <span class="action-arrow">→</span></a>
-            <a class="action-link" href="{{ url_for('management', page='analytics') }}">📈 Analytics <span class="action-arrow">→</span></a>
-            <a class="action-link" href="{{ url_for('system_settings') }}">⚙️ System Settings <span class="action-arrow">→</span></a>
-
-            {% elif role == "Librarian" %}
-            <a class="action-link" href="{{ url_for('books') }}">📚 View Books <span class="action-arrow">→</span></a>
-            <a class="action-link" href="{{ url_for('books') }}">🔍 Search Books <span class="action-arrow">→</span></a>
-            <a class="action-link" href="{{ url_for('add_book') }}">➕ Add Books <span class="action-arrow">→</span></a>
-            <a class="action-link" href="{{ url_for('issue_book') }}">📤 Issue Books <span class="action-arrow">→</span></a>
-            <a class="action-link" href="{{ url_for('return_book') }}">📥 Return Books <span class="action-arrow">→</span></a>
-            <a class="action-link" href="{{ url_for('management', page='reservations') }}">🔖 Reservations <span class="action-arrow">→</span></a>
-            <a class="action-link" href="{{ url_for('manage_members') }}">👥 Manage Members <span class="action-arrow">→</span></a>
-            <a class="action-link" href="{{ url_for('management', page='fines') }}">💰 Fine Management <span class="action-arrow">→</span></a>
-            <a class="action-link" href="{{ url_for('view_transactions') }}">📋 Transactions <span class="action-arrow">→</span></a>
-
-            {% elif role == "Staff" %}
-            <a class="action-link" href="{{ url_for('books') }}">🔍 Search Books <span class="action-arrow">→</span></a>
-            <a class="action-link" href="{{ url_for('books') }}">📚 View Books <span class="action-arrow">→</span></a>
-            <a class="action-link" href="{{ url_for('issue_book') }}">📤 Issue Books <span class="action-arrow">→</span></a>
-            <a class="action-link" href="{{ url_for('manage_members') }}">👥 View Members <span class="action-arrow">→</span></a>
-            <a class="action-link" href="{{ url_for('management', page='reservations') }}">🔖 View Reservations <span class="action-arrow">→</span></a>
+        <div class="panel-footer">
+            <span>{{ categories|length }} active subject{{ '' if categories|length == 1 else 's' }}</span>
+            {% if role in ('Admin', 'Librarian') %}
+            <a href="{{ url_for('management', page='analytics') }}" class="inline-link">Collection analytics</a>
+            {% else %}
+            <a href="{{ url_for('books') }}" class="inline-link">Browse books</a>
             {% endif %}
-
         </div>
     </section>
-
-
-    <footer class="footer">
-        © 2026 {{ library_settings.get('library_name', 'Smart Library') }}. All rights reserved.
-    </footer>
-
 </div>
-</main>
-</div>
-</body>
-</html>
+
+<!-- Role-Specific Workspace Operations Ledger -->
+<section class="panel operations-panel" aria-labelledby="panelOperations">
+    <div class="panel-header">
+        <div>
+            <div class="panel-title-row">
+                <svg class="icon" aria-hidden="true"><use href="#icon-dashboard"></use></svg>
+                <h3 id="panelOperations" class="panel-title">
+                    {% if role == 'Admin' %}Administration Directory{% elif role == 'Librarian' %}Librarian Operations{% else %}Staff Operations{% endif %}
+                </h3>
+            </div>
+            <p class="panel-subtitle">Direct access to every operation authorized for your {{ role }} role</p>
+        </div>
+    </div>
+
+    <div class="operations-grid">
+        <a class="operation-tile" href="{{ url_for('books') }}">
+            <span class="operation-tile-left">
+                <svg class="icon" aria-hidden="true"><use href="#icon-books"></use></svg>
+                <span class="operation-tile-title">View &amp; Search Books</span>
+            </span>
+            <svg class="icon icon-sm operation-tile-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+
+        {% if role in ('Admin', 'Librarian') %}
+        <a class="operation-tile" href="{{ url_for('add_book') }}">
+            <span class="operation-tile-left">
+                <svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg>
+                <span class="operation-tile-title">Add Books</span>
+            </span>
+            <svg class="icon icon-sm operation-tile-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+        {% endif %}
+
+        <a class="operation-tile" href="{{ url_for('issue_book') }}">
+            <span class="operation-tile-left">
+                <svg class="icon" aria-hidden="true"><use href="#icon-issue"></use></svg>
+                <span class="operation-tile-title">Issue Books</span>
+            </span>
+            <svg class="icon icon-sm operation-tile-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+
+        <a class="operation-tile" href="{{ url_for('return_book') }}">
+            <span class="operation-tile-left">
+                <svg class="icon" aria-hidden="true"><use href="#icon-return"></use></svg>
+                <span class="operation-tile-title">Return Books</span>
+            </span>
+            <svg class="icon icon-sm operation-tile-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+
+        <a class="operation-tile" href="{{ url_for('renew_book') }}">
+            <span class="operation-tile-left">
+                <svg class="icon" aria-hidden="true"><use href="#icon-renew"></use></svg>
+                <span class="operation-tile-title">Renew Books</span>
+            </span>
+            <svg class="icon icon-sm operation-tile-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+
+        <a class="operation-tile" href="{{ url_for('manage_members') }}">
+            <span class="operation-tile-left">
+                <svg class="icon" aria-hidden="true"><use href="#icon-members"></use></svg>
+                <span class="operation-tile-title">{% if role in ('Admin', 'Librarian') %}Manage Members{% else %}View Members{% endif %}</span>
+            </span>
+            <svg class="icon icon-sm operation-tile-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+
+        <a class="operation-tile" href="{{ url_for('management', page='reservations') }}">
+            <span class="operation-tile-left">
+                <svg class="icon" aria-hidden="true"><use href="#icon-bookmark"></use></svg>
+                <span class="operation-tile-title">{% if role in ('Admin', 'Librarian') %}Reservations{% else %}View Reservations{% endif %}</span>
+            </span>
+            <svg class="icon icon-sm operation-tile-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+
+        <a class="operation-tile" href="{{ url_for('view_transactions') }}">
+            <span class="operation-tile-left">
+                <svg class="icon" aria-hidden="true"><use href="#icon-ledger"></use></svg>
+                <span class="operation-tile-title">Transactions</span>
+            </span>
+            <svg class="icon icon-sm operation-tile-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+
+        <a class="operation-tile" href="{{ url_for('ebook_library') }}">
+            <span class="operation-tile-left">
+                <svg class="icon" aria-hidden="true"><use href="#icon-ebook"></use></svg>
+                <span class="operation-tile-title">Browse E-Books</span>
+            </span>
+            <svg class="icon icon-sm operation-tile-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+
+        {% if role in ('Admin', 'Librarian') %}
+        <a class="operation-tile" href="{{ url_for('management', page='member_accounts') }}">
+            <span class="operation-tile-left">
+                <svg class="icon" aria-hidden="true"><use href="#icon-id"></use></svg>
+                <span class="operation-tile-title">Member Accounts</span>
+            </span>
+            <svg class="icon icon-sm operation-tile-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+
+        <a class="operation-tile" href="{{ url_for('management', page='fines') }}">
+            <span class="operation-tile-left">
+                <svg class="icon" aria-hidden="true"><use href="#icon-fines"></use></svg>
+                <span class="operation-tile-title">Fine Management</span>
+            </span>
+            <svg class="icon icon-sm operation-tile-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+
+        <a class="operation-tile" href="{{ url_for('management', page='reports') }}">
+            <span class="operation-tile-left">
+                <svg class="icon" aria-hidden="true"><use href="#icon-report"></use></svg>
+                <span class="operation-tile-title">Reports</span>
+            </span>
+            <svg class="icon icon-sm operation-tile-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+
+        <a class="operation-tile" href="{{ url_for('management', page='analytics') }}">
+            <span class="operation-tile-left">
+                <svg class="icon" aria-hidden="true"><use href="#icon-analytics"></use></svg>
+                <span class="operation-tile-title">Analytics</span>
+            </span>
+            <svg class="icon icon-sm operation-tile-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+
+        <a class="operation-tile" href="{{ url_for('email_notifications_dashboard') }}">
+            <span class="operation-tile-left">
+                <svg class="icon" aria-hidden="true"><use href="#icon-mail"></use></svg>
+                <span class="operation-tile-title">Email Notifications</span>
+            </span>
+            <svg class="icon icon-sm operation-tile-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+
+        <a class="operation-tile" href="{{ url_for('upload_ebook') }}">
+            <span class="operation-tile-left">
+                <svg class="icon" aria-hidden="true"><use href="#icon-upload"></use></svg>
+                <span class="operation-tile-title">Upload E-Book</span>
+            </span>
+            <svg class="icon icon-sm operation-tile-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+        {% endif %}
+
+        {% if role == 'Admin' %}
+        <a class="operation-tile" href="{{ url_for('management', page='staff_accounts') }}">
+            <span class="operation-tile-left">
+                <svg class="icon" aria-hidden="true"><use href="#icon-staff"></use></svg>
+                <span class="operation-tile-title">Staff Accounts</span>
+            </span>
+            <svg class="icon icon-sm operation-tile-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+
+        <a class="operation-tile" href="{{ url_for('manage_ebooks') }}">
+            <span class="operation-tile-left">
+                <svg class="icon" aria-hidden="true"><use href="#icon-moderate"></use></svg>
+                <span class="operation-tile-title">Manage Submissions</span>
+            </span>
+            <svg class="icon icon-sm operation-tile-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+
+        <a class="operation-tile" href="{{ url_for('admin_bookloop') }}">
+            <span class="operation-tile-left">
+                <svg class="icon" aria-hidden="true"><use href="#icon-loop"></use></svg>
+                <span class="operation-tile-title">BookLoop Moderation</span>
+            </span>
+            <svg class="icon icon-sm operation-tile-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+
+        <a class="operation-tile" href="{{ url_for('system_settings') }}">
+            <span class="operation-tile-left">
+                <svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg>
+                <span class="operation-tile-title">System Settings</span>
+            </span>
+            <svg class="icon icon-sm operation-tile-arrow" aria-hidden="true"><use href="#icon-arrow-right"></use></svg>
+        </a>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

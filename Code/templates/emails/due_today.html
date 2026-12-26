@@ -1,0 +1,22 @@
+{% extends "emails/email_base.html" %}
+
+{% block header_title %}Book Due Today{% endblock %}
+
+{% block email_body %}
+<p style="margin:0 0 16px;">Hello <strong>{{ member_name }}</strong>,</p>
+<p style="margin:0 0 18px;">
+    Your borrowed book is <strong>due today</strong>. Please return or renew it before the library closes.
+</p>
+
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#fffbeb;border:1px solid #fde68a;border-radius:10px;margin:0 0 20px;">
+    <tr>
+        <td style="padding:16px 20px;font-size:14px;">
+            <p style="margin:0 0 8px;"><strong>Book Title:</strong> {{ book_title }}</p>
+            <p style="margin:0 0 8px;"><strong>Issue Date:</strong> {{ issue_date }}</p>
+            <p style="margin:0;"><strong>Due Date:</strong> <span style="color:#b45309;font-weight:700;">{{ due_date }}</span></p>
+        </td>
+    </tr>
+</table>
+
+<p style="margin:0;">Returning on time keeps your borrowing privileges active and helps other readers.</p>
+{% endblock %}

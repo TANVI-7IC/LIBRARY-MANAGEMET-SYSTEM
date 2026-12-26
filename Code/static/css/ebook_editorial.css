@@ -1,0 +1,1332 @@
+/* ==========================================================================
+   Smart Library — Phase 7B.1 Editorial Digital Library Design Foundation
+   --------------------------------------------------------------------------
+   Strictly scoped to E-Book section wrappers (.eb-editorial and discovered
+   E-Book page roots). Does not set global element selectors or affect
+   BookLoop, Physical Catalogue, Emails, or the main Admin Dashboard.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. DESIGN TOKENS (LIGHT EDITORIAL PALETTE & TYPOGRAPHY)
+   -------------------------------------------------------------------------- */
+
+:is(
+    .eb-editorial,
+    .ebook-library-page,
+    .ebook-detail-page,
+    .bookshelf-page,
+    .ebook-manage-page,
+    .ebook-edit-page
+) {
+    --eb-bg: #F7F4EE;
+    --eb-surface: #FFFFFF;
+    --eb-surface-alt: #EFECE4;
+    --eb-border: #DFD9CC;
+    --eb-border-strong: #C7BFA9;
+    --eb-ink: #1C2320;
+    --eb-muted: #5B615A;
+    --eb-forest: #1E4D3B;
+    --eb-forest-hover: #163A2C;
+    --eb-burgundy: #7D2E38;
+    --eb-brass: #B28236;
+    --eb-success: #1F6B48;
+    --eb-danger: #A83232;
+
+    /* Derived semantic surfaces & elevations */
+    --eb-forest-soft: #E9F1ED;
+    --eb-burgundy-soft: #F8ECEE;
+    --eb-brass-soft: #FBF4E7;
+    --eb-danger-soft: #FDF1F1;
+
+    --eb-font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+    --eb-font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+    --eb-radius-sm: 6px;
+    --eb-radius-md: 10px;
+    --eb-radius-lg: 14px;
+
+    --eb-shadow-xs: 0 1px 3px rgba(28, 35, 32, 0.05);
+    --eb-shadow-card: 0 4px 16px rgba(28, 35, 32, 0.05);
+    --eb-shadow-hover: 0 10px 26px rgba(28, 35, 32, 0.09);
+    --eb-shadow-book: 0 8px 20px rgba(28, 35, 32, 0.16), 0 1px 3px rgba(28, 35, 32, 0.12);
+
+    --eb-focus-ring: 2px solid var(--eb-forest);
+    --eb-focus-offset: 2px;
+
+    color: var(--eb-ink);
+    font-family: var(--eb-font-sans);
+}
+
+/* Isolated quiet dark palette for the PDF Reader only (never inherits ivory --eb-bg) */
+:is(.eb-reader-editorial, .reader-app) {
+    --eb-reader-bg: #1A1917;
+    --eb-reader-chrome: #24221F;
+    --eb-reader-surface: #2D2A26;
+    --eb-reader-border: #3D3832;
+    --eb-reader-ink: #F2EFE9;
+    --eb-reader-muted: #B6AFA4;
+    --eb-reader-accent: #4FA882;
+    --eb-reader-burgundy: #D47A86;
+    --eb-reader-brass: #D4A95B;
+    --eb-font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+    --eb-font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --eb-focus-ring: 2px solid var(--eb-reader-accent);
+    --eb-focus-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   2. LAYOUT SHELL & TYPOGRAPHY PRIMITIVES
+   -------------------------------------------------------------------------- */
+
+.eb-editorial {
+    background-color: var(--eb-bg);
+    color: var(--eb-ink);
+    font-family: var(--eb-font-sans);
+    line-height: 1.55;
+    padding: 20px;
+    border-radius: var(--eb-radius-lg);
+}
+
+.eb-editorial *,
+.eb-editorial *::before,
+.eb-editorial *::after {
+    box-sizing: border-box;
+}
+
+.eb-editorial .eb-page-heading {
+    margin: 0 0 8px;
+    font-family: var(--eb-font-serif);
+    font-weight: 600;
+    font-size: clamp(1.5rem, 2.2vw, 1.95rem);
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    color: var(--eb-ink);
+}
+
+.eb-editorial .eb-detail-heading {
+    margin: 0 0 8px;
+    font-family: var(--eb-font-serif);
+    font-weight: 600;
+    font-size: clamp(1.625rem, 2.6vw, 2.15rem);
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    color: var(--eb-ink);
+}
+
+.eb-editorial .eb-section-heading {
+    margin: 0 0 4px;
+    font-family: var(--eb-font-serif);
+    font-weight: 600;
+    font-size: clamp(1.2rem, 1.6vw, 1.4rem);
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    color: var(--eb-ink);
+}
+
+.eb-editorial .eb-book-title {
+    margin: 0 0 5px;
+    font-family: var(--eb-font-serif);
+    font-weight: 600;
+    font-size: 1.1rem;
+    line-height: 1.32;
+    color: var(--eb-ink);
+    overflow-wrap: anywhere;
+}
+
+.eb-editorial .eb-book-title a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.eb-editorial .eb-book-title a:hover {
+    color: var(--eb-forest);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.eb-editorial .eb-eyebrow {
+    display: inline-block;
+    font-family: var(--eb-font-sans);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: var(--eb-burgundy);
+    margin-bottom: 6px;
+}
+
+.eb-editorial .eb-author {
+    margin: 0 0 10px;
+    font-family: var(--eb-font-sans);
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--eb-muted);
+}
+
+.eb-editorial .eb-meta-text {
+    font-family: var(--eb-font-sans);
+    font-size: 0.8125rem;
+    color: var(--eb-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.eb-editorial .eb-prose {
+    font-family: var(--eb-font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.68;
+    color: var(--eb-ink);
+    max-width: 66ch;
+}
+
+.eb-editorial .eb-stat-value {
+    font-family: var(--eb-font-sans);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--eb-ink);
+}
+
+/* --------------------------------------------------------------------------
+   3. DIVIDERS, HEADER BANDS & SURFACES
+   -------------------------------------------------------------------------- */
+
+.eb-editorial .eb-divider {
+    border: 0;
+    border-top: 1px solid var(--eb-border);
+    margin: 18px 0;
+    height: 0;
+}
+
+.eb-editorial .eb-header-band {
+    background-color: var(--eb-surface);
+    border: 1px solid var(--eb-border);
+    border-top: 3px solid var(--eb-forest);
+    border-radius: var(--eb-radius-lg);
+    padding: 22px 26px;
+    box-shadow: var(--eb-shadow-xs);
+}
+
+.eb-editorial .eb-surface-panel {
+    background-color: var(--eb-surface);
+    border: 1px solid var(--eb-border);
+    border-radius: var(--eb-radius-lg);
+    padding: 22px 24px;
+    box-shadow: var(--eb-shadow-xs);
+}
+
+.eb-editorial .eb-card {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--eb-surface);
+    border: 1px solid var(--eb-border);
+    border-radius: var(--eb-radius-md);
+    overflow: hidden;
+    box-shadow: var(--eb-shadow-card);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.eb-editorial .eb-card--interactive:hover {
+    border-color: var(--eb-border-strong);
+    box-shadow: var(--eb-shadow-hover);
+    transform: translateY(-2px);
+}
+
+.eb-editorial .eb-ledger-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    background-color: var(--eb-surface);
+    border: 1px solid var(--eb-border);
+    border-radius: var(--eb-radius-md);
+    padding: 14px 18px;
+}
+
+/* --------------------------------------------------------------------------
+   4. PORTRAIT COVER MAT (RECESSED, ZERO ARTWORK CROPPING)
+   -------------------------------------------------------------------------- */
+
+.eb-editorial .eb-cover-mat {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    padding: 14px;
+    background-color: var(--eb-surface-alt);
+    border-bottom: 1px solid var(--eb-border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.eb-editorial .eb-cover-mat--framed {
+    border: 1px solid var(--eb-border);
+    border-radius: var(--eb-radius-md);
+}
+
+.eb-editorial .eb-cover-mat--compact {
+    width: 96px;
+    padding: 7px;
+    border: 1px solid var(--eb-border);
+    border-radius: var(--eb-radius-sm);
+    flex-shrink: 0;
+}
+
+.eb-editorial .eb-cover-mat--thumb {
+    width: 60px;
+    padding: 5px;
+    border: 1px solid var(--eb-border);
+    border-radius: var(--eb-radius-sm);
+    flex-shrink: 0;
+}
+
+.eb-editorial .eb-cover-mat img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    border-radius: 3px;
+    background-color: var(--eb-surface);
+    border: 1px solid rgba(28, 35, 32, 0.08);
+    box-shadow: var(--eb-shadow-book);
+}
+
+/* Metadata row placed cleanly outside cover artwork */
+.eb-editorial .eb-cover-meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px 0;
+}
+
+/* --------------------------------------------------------------------------
+   5. BUTTONS & INTERACTIVE CONTROLS
+   -------------------------------------------------------------------------- */
+
+.eb-editorial .eb-btn,
+.eb-editorial .eb-btn-primary,
+.eb-editorial .eb-btn-secondary,
+.eb-editorial .eb-btn-editorial,
+.eb-editorial .eb-btn-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 40px;
+    padding: 9px 16px;
+    border-radius: var(--eb-radius-sm);
+    border: 1px solid transparent;
+    font-family: var(--eb-font-sans);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    white-space: nowrap;
+}
+
+.eb-editorial .eb-btn-primary {
+    background-color: var(--eb-forest);
+    border-color: var(--eb-forest);
+    color: #FFFFFF;
+}
+
+.eb-editorial .eb-btn-primary:hover {
+    background-color: var(--eb-forest-hover);
+    border-color: var(--eb-forest-hover);
+}
+
+.eb-editorial .eb-btn-secondary {
+    background-color: var(--eb-surface);
+    border-color: var(--eb-border-strong);
+    color: var(--eb-ink);
+}
+
+.eb-editorial .eb-btn-secondary:hover {
+    background-color: var(--eb-surface-alt);
+    border-color: var(--eb-ink);
+}
+
+.eb-editorial .eb-btn-editorial {
+    background-color: var(--eb-surface-alt);
+    border-color: var(--eb-burgundy);
+    color: var(--eb-burgundy);
+}
+
+.eb-editorial .eb-btn-editorial:hover,
+.eb-editorial .eb-btn-editorial.is-active {
+    background-color: var(--eb-burgundy);
+    border-color: var(--eb-burgundy);
+    color: #FFFFFF;
+}
+
+.eb-editorial .eb-btn-danger {
+    background-color: var(--eb-danger-soft);
+    border-color: #DFB1B1;
+    color: var(--eb-danger);
+}
+
+.eb-editorial .eb-btn-danger:hover {
+    background-color: var(--eb-danger);
+    border-color: var(--eb-danger);
+    color: #FFFFFF;
+}
+
+.eb-editorial .eb-btn:disabled,
+.eb-editorial .eb-btn-primary:disabled,
+.eb-editorial .eb-btn-secondary:disabled,
+.eb-editorial .eb-btn-editorial:disabled,
+.eb-editorial .eb-btn-danger:disabled,
+.eb-editorial .eb-btn.is-disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   6. STATUS BADGES (TEXT + NON-COLOUR VISUAL MARKERS)
+   -------------------------------------------------------------------------- */
+
+.eb-editorial .eb-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--eb-border);
+    background-color: var(--eb-surface-alt);
+    color: var(--eb-ink);
+    font-family: var(--eb-font-sans);
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+}
+
+.eb-editorial .eb-badge::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: currentColor;
+    flex-shrink: 0;
+}
+
+.eb-editorial .eb-badge--approved,
+.eb-editorial .eb-badge--allowed {
+    background-color: var(--eb-forest-soft);
+    border-color: #B4CEBF;
+    color: var(--eb-success);
+}
+
+.eb-editorial .eb-badge--published {
+    background-color: #EAF2EF;
+    border-color: #A8C5B8;
+    color: var(--eb-forest);
+}
+
+.eb-editorial .eb-badge--featured {
+    background-color: var(--eb-burgundy-soft);
+    border-color: #DEC0C4;
+    color: var(--eb-burgundy);
+}
+
+.eb-editorial .eb-badge--featured::before {
+    border-radius: 1px;
+    transform: rotate(45deg);
+}
+
+.eb-editorial .eb-badge--pending {
+    background-color: var(--eb-brass-soft);
+    border-color: #E3CD9E;
+    color: #7A5618;
+}
+
+.eb-editorial .eb-badge--pending::before {
+    border-radius: 1px;
+}
+
+.eb-editorial .eb-badge--unpublished {
+    background-color: #FAF3EC;
+    border-color: #DFC5AE;
+    color: #7A4B23;
+}
+
+.eb-editorial .eb-badge--rejected {
+    background-color: var(--eb-danger-soft);
+    border-color: #E5B9B9;
+    color: var(--eb-danger);
+}
+
+.eb-editorial .eb-badge--neutral {
+    background-color: var(--eb-surface-alt);
+    border-color: var(--eb-border);
+    color: var(--eb-muted);
+}
+
+/* --------------------------------------------------------------------------
+   7. SEARCH, FILTERS & FORM CONTROLS
+   -------------------------------------------------------------------------- */
+
+.eb-editorial .eb-filter-bar {
+    background-color: var(--eb-surface);
+    border: 1px solid var(--eb-border);
+    border-radius: var(--eb-radius-lg);
+    padding: 16px 20px;
+    box-shadow: var(--eb-shadow-xs);
+}
+
+.eb-editorial .eb-field-label {
+    display: block;
+    margin-bottom: 6px;
+    font-family: var(--eb-font-sans);
+    font-size: 0.78125rem;
+    font-weight: 600;
+    color: var(--eb-ink);
+}
+
+.eb-editorial .eb-input,
+.eb-editorial .eb-select,
+.eb-editorial .eb-textarea {
+    width: 100%;
+    min-height: 40px;
+    padding: 9px 12px;
+    border: 1px solid var(--eb-border-strong);
+    border-radius: var(--eb-radius-sm);
+    background-color: var(--eb-bg);
+    color: var(--eb-ink);
+    font-family: var(--eb-font-sans);
+    font-size: 0.875rem;
+    line-height: 1.4;
+    transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.eb-editorial .eb-textarea {
+    min-height: 112px;
+    resize: vertical;
+}
+
+.eb-editorial .eb-input::placeholder,
+.eb-editorial .eb-textarea::placeholder {
+    color: var(--eb-muted);
+}
+
+.eb-editorial .eb-input:hover,
+.eb-editorial .eb-select:hover,
+.eb-editorial .eb-textarea:hover {
+    border-color: var(--eb-ink);
+}
+
+.eb-editorial .eb-input:disabled,
+.eb-editorial .eb-select:disabled,
+.eb-editorial .eb-textarea:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    background-color: var(--eb-surface-alt);
+}
+
+.eb-editorial .eb-search-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--eb-border-strong);
+    border-radius: var(--eb-radius-sm);
+    background-color: var(--eb-bg);
+    color: var(--eb-forest);
+}
+
+.eb-editorial .eb-search-wrap:focus-within {
+    background-color: var(--eb-surface);
+    border-color: var(--eb-forest);
+}
+
+.eb-editorial .eb-search-wrap input {
+    width: 100%;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--eb-ink);
+    font-family: var(--eb-font-sans);
+    font-size: 0.875rem;
+    padding: 8px 0;
+}
+
+.eb-editorial .eb-search-wrap input:focus {
+    outline: none;
+}
+
+.eb-editorial .eb-checkbox-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 12px;
+    border: 1px solid var(--eb-border-strong);
+    border-radius: var(--eb-radius-sm);
+    background-color: var(--eb-bg);
+    color: var(--eb-ink);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+   8. PROGRESS BARS, CALLOUTS & EMPTY STATES
+   -------------------------------------------------------------------------- */
+
+.eb-editorial .eb-progress-track {
+    width: 100%;
+    height: 7px;
+    border-radius: 999px;
+    background-color: var(--eb-surface-alt);
+    border: 1px solid var(--eb-border);
+    overflow: hidden;
+}
+
+.eb-editorial .eb-progress-fill {
+    height: 100%;
+    border-radius: 999px;
+    background-color: var(--eb-forest);
+    transition: width 0.25s ease;
+}
+
+.eb-editorial .eb-progress-fill.is-complete {
+    background-color: var(--eb-brass);
+}
+
+.eb-editorial .eb-callout {
+    padding: 14px 18px;
+    border-radius: var(--eb-radius-md);
+    border: 1px solid var(--eb-border);
+    border-left: 3px solid var(--eb-brass);
+    background-color: var(--eb-surface);
+    color: var(--eb-ink);
+    font-size: 0.875rem;
+    line-height: 1.55;
+}
+
+.eb-editorial .eb-callout--burgundy {
+    border-left-color: var(--eb-burgundy);
+    background-color: var(--eb-burgundy-soft);
+}
+
+.eb-editorial .eb-empty-state {
+    padding: 44px 24px;
+    text-align: center;
+    background-color: var(--eb-surface);
+    border: 1px dashed var(--eb-border-strong);
+    border-radius: var(--eb-radius-lg);
+    color: var(--eb-muted);
+}
+
+.eb-editorial .eb-empty-state h3 {
+    margin: 0 0 8px;
+    font-family: var(--eb-font-serif);
+    font-size: 1.25rem;
+    color: var(--eb-ink);
+}
+
+.eb-editorial .eb-empty-state p {
+    margin: 0 auto 16px;
+    max-width: 52ch;
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+/* --------------------------------------------------------------------------
+   9. ACCESSIBILITY: KEYBOARD FOCUS & REDUCED MOTION
+   -------------------------------------------------------------------------- */
+
+.eb-editorial a:focus-visible,
+.eb-editorial button:focus-visible,
+.eb-editorial input:focus-visible,
+.eb-editorial select:focus-visible,
+.eb-editorial textarea:focus-visible,
+.eb-editorial [tabindex]:focus-visible {
+    outline: var(--eb-focus-ring);
+    outline-offset: var(--eb-focus-offset);
+}
+
+.eb-editorial .eb-search-wrap:has(input:focus-visible) {
+    outline: var(--eb-focus-ring);
+    outline-offset: var(--eb-focus-offset);
+}
+
+@media (max-width: 768px) {
+    .eb-editorial {
+        padding: 12px;
+        border-radius: var(--eb-radius-md);
+    }
+
+    .eb-editorial .eb-header-band,
+    .eb-editorial .eb-surface-panel,
+    .eb-editorial .eb-filter-bar {
+        padding: 16px;
+    }
+
+    .eb-editorial .eb-btn,
+    .eb-editorial .eb-btn-primary,
+    .eb-editorial .eb-btn-secondary,
+    .eb-editorial .eb-btn-editorial,
+    .eb-editorial .eb-btn-danger,
+    .eb-editorial .eb-input,
+    .eb-editorial .eb-select,
+    .eb-editorial .eb-checkbox-pill,
+    .eb-editorial .eb-search-wrap {
+        min-height: 44px;
+    }
+
+    .eb-editorial .eb-checkbox-pill {
+        white-space: normal;
+        max-width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .eb-editorial *,
+    .eb-editorial *::before,
+    .eb-editorial *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .eb-editorial .eb-card--interactive:hover {
+        transform: none;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   10. PHASE 7B.2 MEMBER SHELL, GALLERY & DETAIL SPREAD EXTENSIONS
+   -------------------------------------------------------------------------- */
+
+.dashboard-content:has(.eb-editorial) {
+    background-color: #F7F4EE;
+    color: #1C2320;
+}
+
+.dashboard-content:has(.eb-editorial) .dashboard-heading {
+    border-bottom: 1px solid #DFD9CC;
+}
+
+.dashboard-content:has(.eb-editorial) .dashboard-heading h1 {
+    font-family: "Newsreader", Georgia, "Times New Roman", serif;
+    color: #1C2320;
+    letter-spacing: -0.015em;
+}
+
+.dashboard-content:has(.eb-editorial) .dashboard-heading p {
+    color: #5B615A;
+}
+
+.eb-editorial .eb-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.eb-editorial .eb-header-copy {
+    flex: 1 1 420px;
+    min-width: 0;
+}
+
+.eb-editorial .eb-header-subtitle {
+    margin: 0;
+    color: var(--eb-muted);
+    font-size: 0.9375rem;
+    line-height: 1.6;
+    max-width: 62ch;
+}
+
+.eb-editorial .eb-header-aside {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+}
+
+.eb-editorial .eb-header-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 12px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--eb-border);
+}
+
+.eb-editorial .eb-metric-cell {
+    padding: 8px 12px;
+    border-left: 2px solid var(--eb-border);
+    background-color: var(--eb-bg);
+    border-radius: 0 var(--eb-radius-sm) var(--eb-radius-sm) 0;
+}
+
+.eb-editorial .eb-metric-cell strong {
+    display: block;
+    font-size: 1.25rem;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    color: var(--eb-ink);
+}
+
+.eb-editorial .eb-metric-cell span {
+    display: block;
+    margin-top: 3px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--eb-muted);
+}
+
+/* Gallery Grid & Card Anatomy */
+.eb-editorial .eb-gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.eb-editorial .eb-card-body {
+    padding: 14px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+}
+
+.eb-editorial .eb-tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.eb-editorial .eb-tag-chip {
+    padding: 2px 8px;
+    border-radius: var(--eb-radius-sm);
+    background-color: var(--eb-bg);
+    border: 1px solid var(--eb-border);
+    color: var(--eb-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.eb-editorial .eb-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.55;
+    color: var(--eb-muted);
+}
+
+.eb-editorial .eb-card-meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-top: 10px;
+    margin-top: auto;
+    border-top: 1px solid var(--eb-border);
+}
+
+.eb-editorial .eb-card-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 16px;
+    background-color: var(--eb-bg);
+    border-top: 1px solid var(--eb-border);
+}
+
+.eb-editorial .eb-card-footer > a,
+.eb-editorial .eb-card-footer > form {
+    flex: 1 1 auto;
+}
+
+.eb-editorial .eb-card-footer form button {
+    width: 100%;
+}
+
+/* Filter Toolbar Layout */
+.eb-editorial .eb-filter-form {
+    display: grid;
+    grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(145px, 1fr)) auto auto;
+    gap: 10px;
+    align-items: center;
+}
+
+.eb-editorial .eb-filter-status {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--eb-border);
+    font-size: 0.8125rem;
+    color: var(--eb-muted);
+}
+
+.eb-editorial .eb-section-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+}
+
+/* Breadcrumb & Detail Spread */
+.eb-editorial .eb-breadcrumb {
+    margin-bottom: 16px;
+}
+
+.eb-editorial .eb-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--eb-forest);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.eb-editorial .eb-back-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.eb-editorial .eb-detail-spread {
+    display: grid;
+    grid-template-columns: 310px minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+    background-color: var(--eb-surface);
+    border: 1px solid var(--eb-border);
+    border-radius: var(--eb-radius-lg);
+    padding: 28px;
+    box-shadow: var(--eb-shadow-xs);
+}
+
+.eb-editorial .eb-detail-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.eb-editorial .eb-detail-rail form button {
+    width: 100%;
+}
+
+.eb-editorial .eb-detail-main {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.eb-editorial .eb-progress-panel {
+    background-color: var(--eb-bg);
+    border: 1px solid var(--eb-border);
+    border-left: 3px solid var(--eb-forest);
+    border-radius: var(--eb-radius-md);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.eb-editorial .eb-progress-panel__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--eb-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.eb-editorial .eb-spec-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 20px;
+    margin: 0;
+    padding: 16px 18px;
+    background-color: var(--eb-bg);
+    border: 1px solid var(--eb-border);
+    border-radius: var(--eb-radius-md);
+}
+
+.eb-editorial .eb-spec-grid dt {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--eb-muted);
+    margin-bottom: 3px;
+}
+
+.eb-editorial .eb-spec-grid dd {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--eb-ink);
+    overflow-wrap: anywhere;
+}
+
+.eb-editorial .eb-detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    padding-top: 6px;
+}
+
+.eb-editorial .eb-download-note {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 8px 14px;
+    border-radius: var(--eb-radius-sm);
+    background-color: var(--eb-surface-alt);
+    border: 1px solid var(--eb-border);
+    color: var(--eb-muted);
+    font-size: 0.84rem;
+    font-weight: 600;
+}
+
+@media (max-width: 1120px) {
+    .eb-editorial .eb-filter-form {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .eb-editorial .eb-search-wrap {
+        grid-column: 1 / -1;
+    }
+
+    .eb-editorial .eb-gallery-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .eb-editorial .eb-detail-spread {
+        grid-template-columns: 240px minmax(0, 1fr);
+        gap: 22px;
+        padding: 22px;
+    }
+}
+
+@media (max-width: 720px) {
+    .eb-editorial .eb-filter-form,
+    .eb-editorial .eb-gallery-grid,
+    .eb-editorial .eb-detail-spread,
+    .eb-editorial .eb-spec-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .eb-editorial .eb-detail-rail {
+        max-width: 280px;
+        width: 100%;
+        margin: 0 auto;
+    }
+
+    .eb-editorial .eb-detail-spread {
+        padding: 16px;
+    }
+
+    .eb-editorial .eb-detail-actions > * {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   11. PHASE 7B.4 ADMIN MANAGEMENT & TWO-ZONE METADATA EDITOR EXTENSIONS
+   -------------------------------------------------------------------------- */
+
+.eb-editorial .eb-manage-summary {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.eb-editorial .eb-stat-tile {
+    background-color: var(--eb-surface);
+    border: 1px solid var(--eb-border);
+    border-top: 3px solid var(--eb-border-strong);
+    border-radius: var(--eb-radius-md);
+    padding: 13px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.eb-editorial .eb-stat-tile--pending { border-top-color: var(--eb-brass); }
+.eb-editorial .eb-stat-tile--approved { border-top-color: var(--eb-success); }
+.eb-editorial .eb-stat-tile--published { border-top-color: var(--eb-forest); }
+.eb-editorial .eb-stat-tile--featured { border-top-color: var(--eb-burgundy); }
+.eb-editorial .eb-stat-tile--rejected { border-top-color: var(--eb-danger); }
+
+.eb-editorial .eb-stat-tile__label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--eb-muted);
+}
+
+.eb-editorial .eb-stat-tile__val {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--eb-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.eb-editorial .eb-manage-filter-grid {
+    display: grid;
+    grid-template-columns: minmax(165px, 1.35fr) repeat(4, minmax(166px, 1fr)) auto;
+    gap: 10px;
+    align-items: end;
+}
+
+.eb-editorial .eb-filter-field {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.eb-editorial .eb-manage-ledger {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.eb-editorial .eb-manage-entry {
+    background-color: var(--eb-surface);
+    border: 1px solid var(--eb-border);
+    border-radius: var(--eb-radius-lg);
+    padding: 18px 20px;
+    box-shadow: var(--eb-shadow-xs);
+}
+
+.eb-editorial .eb-manage-entry__layout {
+    display: grid;
+    grid-template-columns: 100px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.eb-editorial .eb-manage-entry__body {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    min-width: 0;
+}
+
+.eb-editorial .eb-manage-entry__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.eb-editorial .eb-manage-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.eb-editorial .eb-meta-kv-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    padding: 9px 12px;
+    border-radius: var(--eb-radius-sm);
+    background-color: var(--eb-bg);
+    border: 1px solid var(--eb-border);
+    font-size: 0.8125rem;
+    color: var(--eb-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.eb-editorial .eb-meta-kv-grid strong {
+    color: var(--eb-ink);
+    font-weight: 600;
+}
+
+.eb-editorial .eb-manage-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-top: 2px;
+}
+
+.eb-editorial .eb-inline-form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.eb-editorial .eb-review-panel {
+    margin-top: 4px;
+    padding: 14px 16px;
+    border-radius: var(--eb-radius-md);
+    background-color: var(--eb-bg);
+    border: 1px solid var(--eb-border);
+    border-left: 3px solid var(--eb-brass);
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+}
+
+.eb-editorial .eb-review-panel__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* Two-Zone Metadata & Cover Editor */
+.eb-editorial .eb-edit-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 22px;
+    align-items: start;
+}
+
+.eb-editorial .eb-edit-main {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+}
+
+.eb-editorial .eb-edit-rail {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+@media (min-width: 981px) {
+    .eb-editorial .eb-edit-rail {
+        position: sticky;
+        top: 20px;
+    }
+}
+
+.eb-editorial .eb-form-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.eb-editorial .eb-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.eb-editorial .eb-form-group--full {
+    grid-column: 1 / -1;
+}
+
+.eb-editorial .eb-helper-text {
+    font-size: 0.78rem;
+    color: var(--eb-muted);
+    line-height: 1.45;
+}
+
+.eb-editorial .ebook-validation-error {
+    color: var(--eb-danger) !important;
+    font-weight: 600;
+}
+
+.eb-editorial .eb-cover-preview-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.eb-editorial .eb-cover-preview-box .eb-cover-mat {
+    max-width: 220px;
+}
+
+.eb-editorial .eb-cover-status-tag {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--eb-muted);
+}
+
+.eb-editorial .eb-edit-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    padding: 16px 20px;
+    background-color: var(--eb-surface);
+    border: 1px solid var(--eb-border);
+    border-radius: var(--eb-radius-lg);
+}
+
+@media (max-width: 1180px) {
+    .eb-editorial .eb-manage-summary {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .eb-editorial .eb-manage-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .eb-editorial .eb-filter-field--search,
+    .eb-editorial .eb-filter-field--actions {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 980px) {
+    .eb-editorial .eb-edit-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 680px) {
+    .eb-editorial .eb-manage-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .eb-editorial .eb-manage-filter-grid,
+    .eb-editorial .eb-form-fields-grid,
+    .eb-editorial .eb-manage-entry__layout {
+        grid-template-columns: 1fr;
+    }
+
+    .eb-editorial .eb-manage-entry {
+        padding: 14px;
+    }
+
+    .eb-editorial .eb-manage-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .eb-editorial .eb-manage-actions > a,
+    .eb-editorial .eb-inline-form,
+    .eb-editorial .eb-inline-form button,
+    .eb-editorial .eb-edit-actions > *,
+    .eb-editorial .eb-review-panel__buttons > button {
+        width: 100%;
+    }
+}

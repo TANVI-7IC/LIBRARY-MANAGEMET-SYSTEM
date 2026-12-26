@@ -1,10 +1,11 @@
 
-from datetime import date, datetime
-from dateutil.relativedelta import relativedelta
+from datetime import date, timedelta
 
 from modules.database_management import (
     add_member_to_db,
-    connect_db
+    connect_db,
+    parse_membership_date,
+    validate_email
 )
 
 # Temporary member storage
@@ -154,7 +155,7 @@ def add_member():
     while True:
 
         validity_input = input(
-            "Enter membership validity (months): "
+            "Enter membership validity (days): "
         ).strip()
 
         valid, result = validate_membership_validity(
@@ -167,17 +168,29 @@ def add_member():
 
         print(result)
 
+    # EMAIL VALIDATION (OPTIONAL)
+    while True:
+        email = input("Enter Email Address (optional): ").strip()
+        if not email:
+            break
+        valid, email_result = validate_email(email)
+        if valid:
+            email = email_result
+            break
+        print(email_result)
+
     # DATE CALCULATION
     registration_date = date.today()
 
-    expiry_date = registration_date + relativedelta(
-        months=validity
+    expiry_date = registration_date + timedelta(
+        days=validity
     )
 
     # CREATE MEMBER RECORD
     member = {
         "member_id": member_id,
         "name": name,
+        "email": email,
         "category": categories[category_choice],
         "registration_date": registration_date.strftime("%d-%m-%Y"),
         "validity": validity,
@@ -186,12 +199,12 @@ def add_member():
     }
 
     # SAVE MEMBER TO DATABASE
-    add_member_to_db(member)
-
-    members.append(member)
-
-    print("\nMember registered successfully!")
-    print(member)
+    if add_member_to_db(member):
+        members.append(member)
+        print("\nMember registered successfully!")
+        print(member)
+    else:
+        print("\nUnable to register member.")
 
 
 # ==========================================
@@ -218,13 +231,14 @@ def view_members():
         for member in all_members:
 
             print("\n----------------------")
-            print("Member ID:", member[0])
-            print("Name:", member[1])
-            print("Category:", member[2])
-            print("Registration Date:", member[3])
-            print("Validity:", member[4], "months")
-            print("Expiry Date:", member[5])
-            print("Status:", member[6])
+            print("Member ID:", member["member_id"])
+            print("Name:", member["name"])
+            print("Email:", member["email"] or "-")
+            print("Category:", member["category"])
+            print("Registration Date:", member["registration_date"])
+            print("Validity:", member["validity"], "days")
+            print("Expiry Date:", member["expiry_date"])
+            print("Status:", member["status"])
 
     finally:
         connection.close()
@@ -250,7 +264,7 @@ def check_membership():
         cursor = connection.cursor()
 
         cursor.execute(
-            "SELECT * FROM members WHERE member_id = ?",
+            "SELECT * FROM members WHERE UPPER(member_id) = UPPER(?)",
             (member_id,)
         )
 
@@ -260,10 +274,11 @@ def check_membership():
             print("Member not found.")
             return
 
-        expiry = datetime.strptime(
-            member[5],
-            "%d-%m-%Y"
-        ).date()
+        expiry = parse_membership_date(member["expiry_date"])
+
+        if expiry is None:
+            print("Invalid expiry date stored for this member.")
+            return
 
         if expiry >= date.today():
             status = "Active"
@@ -272,17 +287,18 @@ def check_membership():
 
         cursor.execute(
             "UPDATE members SET status = ? WHERE member_id = ?",
-            (status, member_id)
+            (status, member["member_id"])
         )
 
         connection.commit()
 
         print("\n--- MEMBER DETAILS ---")
-        print("Member ID:", member[0])
-        print("Member Name:", member[1])
-        print("Category:", member[2])
-        print("Registration Date:", member[3])
-        print("Expiry Date:", member[5])
+        print("Member ID:", member["member_id"])
+        print("Member Name:", member["name"])
+        print("Email:", member["email"] or "-")
+        print("Category:", member["category"])
+        print("Registration Date:", member["registration_date"])
+        print("Expiry Date:", member["expiry_date"])
         print("Status:", status)
 
     finally:
@@ -309,7 +325,7 @@ def search_member():
         cursor = connection.cursor()
 
         cursor.execute(
-            "SELECT * FROM members WHERE member_id = ?",
+            "SELECT * FROM members WHERE UPPER(member_id) = UPPER(?)",
             (member_id,)
         )
 
@@ -318,13 +334,14 @@ def search_member():
         if member:
 
             print("\n--- MEMBER FOUND ---")
-            print("Member ID:", member[0])
-            print("Name:", member[1])
-            print("Category:", member[2])
-            print("Registration Date:", member[3])
-            print("Validity:", member[4], "months")
-            print("Expiry Date:", member[5])
-            print("Status:", member[6])
+            print("Member ID:", member["member_id"])
+            print("Name:", member["name"])
+            print("Email:", member["email"] or "-")
+            print("Category:", member["category"])
+            print("Registration Date:", member["registration_date"])
+            print("Validity:", member["validity"], "days")
+            print("Expiry Date:", member["expiry_date"])
+            print("Status:", member["status"])
 
         else:
             print("Member not found!")
@@ -353,7 +370,7 @@ def delete_member():
         cursor = connection.cursor()
 
         cursor.execute(
-            "SELECT name FROM members WHERE member_id = ?",
+            "SELECT member_id, name FROM members WHERE UPPER(member_id) = UPPER(?)",
             (member_id,)
         )
 
@@ -362,7 +379,7 @@ def delete_member():
         if member:
 
             print("\nMember Found!")
-            print("Member Name:", member[0])
+            print("Member Name:", member["name"])
 
             confirm = input(
                 "Are you sure you want to delete this member? (yes/no): "
@@ -372,7 +389,7 @@ def delete_member():
 
                 cursor.execute(
                     "DELETE FROM members WHERE member_id = ?",
-                    (member_id,)
+                    (member["member_id"],)
                 )
 
                 connection.commit()

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ subject }}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f6fb;font-family:'Segoe UI',Arial,sans-serif;color:#1e293b;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f4f6fb;padding:28px 14px;">
+        <tr>
+            <td align="center">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;background-color:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 8px 24px rgba(15,23,42,0.06);">
+                    <!-- Header -->
+                    <tr>
+                        <td style="background:linear-gradient(120deg,#101d40,#164e63 70%,#0f766e);padding:28px 32px;color:#ffffff;">
+                            <div style="font-size:12px;letter-spacing:1.8px;text-transform:uppercase;color:#99f6e4;font-weight:700;margin-bottom:6px;">
+                                {{ library_name }}
+                            </div>
+                            <h1 style="margin:0;font-size:22px;line-height:1.3;font-weight:700;color:#ffffff;">
+                                {% block header_title %}Library Notification{% endblock %}
+                            </h1>
+                        </td>
+                    </tr>
+                    <!-- Body -->
+                    <tr>
+                        <td style="padding:30px 32px;font-size:15px;line-height:1.65;color:#334155;">
+                            {% block email_body %}{% endblock %}
+                        </td>
+                    </tr>
+                    <!-- Footer -->
+                    <tr>
+                        <td style="background-color:#f8fafc;padding:20px 32px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;line-height:1.5;">
+                            <strong style="color:#172554;">{{ library_name }}</strong><br>
+                            This is an automated library notification. Please do not share sensitive account details via email.
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{% extends "emails/email_base.html" %}
+
+{% block header_title %}Book Return Confirmation{% endblock %}
+
+{% block email_body %}
+<p style="margin:0 0 16px;">Hello <strong>{{ member_name }}</strong>,</p>
+<p style="margin:0 0 18px;">
+    Your borrowed book has been returned and checked in successfully.
+</p>
+
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;margin:0 0 20px;">
+    <tr>
+        <td style="padding:16px 20px;font-size:14px;">
+            <p style="margin:0 0 8px;"><strong>Book Title:</strong> {{ book_title }}</p>
+            <p style="margin:0 0 8px;"><strong>Transaction ID:</strong> #{{ transaction_id }}</p>
+            <p style="margin:0 0 8px;"><strong>Due Date:</strong> {{ due_date }}</p>
+            <p style="margin:0 0 8px;"><strong>Return Date:</strong> {{ return_date }}</p>
+            <p style="margin:0;"><strong>Fine Recorded:</strong> Rs. {{ "%.2f"|format(fine_amount) }}</p>
+        </td>
+    </tr>
+</table>
+
+{% if fine_amount > 0 %}
+<p style="margin:0;">Please settle the recorded fine of Rs. {{ "%.2f"|format(fine_amount) }} at the library circulation desk.</p>
+{% else %}
+<p style="margin:0;">No late fine was incurred. Happy reading!</p>
+{% endif %}
+{% endblock %}

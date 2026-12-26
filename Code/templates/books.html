@@ -1,4 +1,4 @@
-﻿
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -18,11 +18,12 @@
         }
 
         .container {
-            max-width: 1250px;
-            margin: 40px auto;
-            padding: 25px;
+            max-width: 1380px;
+            margin: 34px auto;
+            padding: 26px;
             background: white;
-            border-radius: 12px;
+            border-radius: 16px;
+            box-shadow: 0 8px 28px rgba(15, 23, 42, 0.06);
         }
 
         .top-bar {
@@ -30,6 +31,61 @@
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .book-cell {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+            min-width: 220px;
+        }
+
+        .book-thumb {
+            width: 48px;
+            height: 70px;
+            flex-shrink: 0;
+            object-fit: cover;
+            border-radius: 7px;
+            border: 1px solid #dbe3ee;
+            background: #f1f5f9;
+            box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08);
+        }
+
+        .book-title-link {
+            color: #172554;
+            font-weight: 700;
+            text-decoration: none;
+            display: block;
+            margin-bottom: 3px;
+        }
+
+        .book-title-link:hover {
+            color: #0f766e;
+            text-decoration: underline;
+        }
+
+        .book-id-sub {
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        .copies-pill {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            background: #f1f5f9;
+            color: #1e293b;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
         }
 
         .search-form {
@@ -137,10 +193,19 @@
             <p>Welcome, {{ username }} ({{ role }})</p>
         </div>
 
-        <a href="{{ url_for('dashboard') }}"
-           class="back-button">
-            Back to Dashboard
-        </a>
+        <div class="top-actions">
+            {% if role in ("Admin", "Librarian") %}
+            <a href="{{ url_for('add_book') }}" class="edit-button">+ Add Book</a>
+            <form method="POST" action="{{ url_for('backfill_book_covers_route') }}" style="margin:0;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" style="background:#0f766e;">Fetch Missing Covers</button>
+            </form>
+            {% endif %}
+            <a href="{{ url_for('dashboard') }}"
+               class="back-button">
+                Back to Dashboard
+            </a>
+        </div>
 
     </div>
 
@@ -186,17 +251,19 @@
 
             <thead>
                 <tr>
-                    <th>Book ID</th>
-                    <th>Title</th>
+                    <th>Book</th>
                     <th>Author</th>
+                    <th>ISBN</th>
                     <th>Category</th>
-                    <th>Total Copies</th>
-                    <th>Available Copies</th>
+                    <th>Language</th>
+                    <th>Available / Total</th>
                     <th>Status</th>
                     <th>QR Code</th>
 
                     {% if role in ("Admin", "Librarian") %}
                         <th>Actions</th>
+                    {% elif role == "Member" %}
+                        <th>Reserve</th>
                     {% endif %}
                 </tr>
             </thead>
@@ -207,12 +274,28 @@
 
                 <tr>
 
-                    <td>{{ book['book_id'] }}</td>
-                    <td>{{ book['title'] }}</td>
+                    <td>
+                        <div class="book-cell">
+                            <img class="book-thumb"
+                                 src="{{ cover_url_for(book['cover_image']) }}"
+                                 alt="{{ book['title'] }} cover"
+                                 loading="lazy"
+                                 onerror="this.onerror=null;this.src='{{ default_cover_url }}';">
+                            <div>
+                                <a class="book-title-link" href="{{ url_for('book_details', book_id=book['book_id']) }}">
+                                    {{ book['title'] }}
+                                </a>
+                                <span class="book-id-sub">ID: {{ book['book_id'] }}</span>
+                            </div>
+                        </div>
+                    </td>
                     <td>{{ book['author'] }}</td>
-                    <td>{{ book['category'] }}</td>
-                    <td>{{ book['total_copies'] }}</td>
-                    <td>{{ book['available_copies'] }}</td>
+                    <td>{{ book['isbn'] or '-' }}</td>
+                    <td>{{ book['category'] or 'Uncategorized' }}</td>
+                    <td>{{ book['language'] or 'English' }}</td>
+                    <td>
+                        <span class="copies-pill">{{ book['available_copies'] }} / {{ book['total_copies'] }}</span>
+                    </td>
 
                     <td>
                         {% if book['available_copies'] > 0 %}
@@ -243,6 +326,7 @@
                                 method="POST"
                                 action="{{ url_for('delete_book', book_id=book['book_id']) }}"
                                 onsubmit="return confirm('Are you sure you want to delete this book?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                                 <button type="submit" class="delete-button">
                                     Delete
@@ -252,6 +336,18 @@
 
                         </div>
                     </td>
+                    {% elif role == "Member" %}
+                    <td>
+                        {% if book['available_copies'] == 0 %}
+                            <form method="POST" action="{{ url_for('reserve_book_route') }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="book_id" value="{{ book['book_id'] }}">
+                                <button type="submit" class="edit-button">Reserve</button>
+                            </form>
+                        {% else %}
+                            <span>Available to borrow</span>
+                        {% endif %}
+                    </td>
                     {% endif %}
 
                 </tr>
@@ -259,7 +355,7 @@
                 {% else %}
 
                 <tr>
-                    <td colspan="{% if role in ('Admin', 'Librarian') %}9{% else %}8{% endif %}">
+                    <td colspan="{% if role in ('Admin', 'Librarian', 'Member') %}9{% else %}8{% endif %}">
                         No books found.
                     </td>
                 </tr>

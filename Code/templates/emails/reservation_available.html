@@ -1,0 +1,22 @@
+{% extends "emails/email_base.html" %}
+
+{% block header_title %}Your Reserved Book Is Ready{% endblock %}
+
+{% block email_body %}
+<p style="margin:0 0 16px;">Hello <strong>{{ member_name }}</strong>,</p>
+<p style="margin:0 0 18px;">
+    Great news! A copy of the book you reserved is now available and held for you at the library.
+</p>
+
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;margin:0 0 20px;">
+    <tr>
+        <td style="padding:16px 20px;font-size:14px;">
+            <p style="margin:0 0 8px;"><strong>Book Title:</strong> {{ book_title }}</p>
+            <p style="margin:0 0 8px;"><strong>Reservation ID:</strong> #{{ reservation_id }}</p>
+            <p style="margin:0;"><strong>Pickup Window:</strong> Please collect within {{ expiry_days }} day{{ 's' if expiry_days != 1 else '' }}.</p>
+        </td>
+    </tr>
+</table>
+
+<p style="margin:0;">Please visit the library circulation desk with your Member ID to borrow this book.</p>
+{% endblock %}

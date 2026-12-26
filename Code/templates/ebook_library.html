@@ -3,173 +3,249 @@
 {% block title %}E-Book Library | Smart Library{% endblock %}
 {% block heading %}Digital Library{% endblock %}
 
+{% block extra_head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ebook_editorial.css') }}">
+{% endblock %}
+
 {% block content %}
 
-<div class="ebook-library-page">
+{% set detail_query = {
+    'search': search,
+    'category': selected_category,
+    'download': download_filter,
+    'featured': '1' if featured_only else '',
+    'sort': sort_by if sort_by != 'featured' else ''
+} %}
+{% set has_active_filters = search or selected_category or download_filter or featured_only or (sort_by and sort_by != 'featured') %}
 
-    <section class="ebook-library-hero">
-        <div>
-            <span class="ebook-hero-label">SMART LIBRARY • DIGITAL COLLECTION</span>
-            <h2>Your Next Great Read Starts Here.</h2>
-            <p>Explore academic resources, technology, fiction, biographies and inspiring books in one digital library.</p>
+<div class="ebook-library-page eb-editorial">
 
-            <div class="ebook-hero-stats">
-                <div>
-                    <strong>{{ ebooks|length }}</strong>
-                    <span>Matching Books</span>
-                </div>
-                <div>
-                    <strong>PDF</strong>
-                    <span>Digital Collection</span>
-                </div>
-                <div>
-                    <strong>Anytime</strong>
-                    <span>Library Access</span>
-                </div>
+    <section class="eb-header-band" aria-labelledby="catalogueEditorialHeading">
+        <div class="eb-header-row">
+            <div class="eb-header-copy">
+                <span class="eb-eyebrow">SMART LIBRARY &bull; DIGITAL COLLECTION</span>
+                <h2 id="catalogueEditorialHeading" class="eb-page-heading">Explore Approved Digital Books</h2>
+                <p class="eb-header-subtitle">
+                    Discover curated academic volumes, technology references, and literature with full-cover previews, verified metadata, and personal bookshelf tracking.
+                </p>
+            </div>
+
+            <div class="eb-header-aside">
+                <a href="{{ url_for('ebook_bookshelf') }}" class="eb-btn-secondary">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                        <path d="M6 3h12v18l-6-4.5L6 21V3z"/>
+                    </svg>
+                    <span>My Bookshelf</span>
+                </a>
             </div>
         </div>
-        <div class="ebook-hero-icon">📚</div>
+
+        <div class="eb-header-metrics" aria-label="Collection summary">
+            <div class="eb-metric-cell">
+                <strong>{{ ebooks|length }}</strong>
+                <span>Matching Titles</span>
+            </div>
+            <div class="eb-metric-cell">
+                <strong>{{ categories|length }}</strong>
+                <span>Active Categories</span>
+            </div>
+            <div class="eb-metric-cell">
+                <strong>{{ ebooks|selectattr('download_allowed', 'equalto', 1)|list|length }}</strong>
+                <span>Download Enabled</span>
+            </div>
+        </div>
     </section>
 
-    <section class="ebook-search-section">
-        <form method="GET" action="{{ url_for('ebook_library') }}" class="ebook-search-form">
-
-            <div class="ebook-search-input">
-                <span>⌕</span>
+    <section class="eb-filter-bar" aria-label="Search, filter and sort digital books">
+        <form method="GET" action="{{ url_for('ebook_library') }}" class="eb-filter-form">
+            <div class="eb-search-wrap">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"/>
+                    <line x1="16.5" y1="16.5" x2="21" y2="21"/>
+                </svg>
                 <input type="search"
                        name="search"
                        value="{{ search }}"
-                       placeholder="Search by title, author, category or genre..."
+                       placeholder="Search title, author, category, genre, or ISBN..."
                        aria-label="Search digital books">
             </div>
 
-            <select name="category" aria-label="Filter by category">
+            <select name="category" class="eb-select" aria-label="Filter by category">
                 <option value="">All Categories</option>
                 {% for category in categories %}
-                    <option value="{{ category }}"
-                        {% if selected_category == category %}selected{% endif %}>
+                    <option value="{{ category }}" {% if selected_category == category %}selected{% endif %}>
                         {{ category }}
                     </option>
                 {% endfor %}
             </select>
 
-            <button type="submit" class="ebook-search-button">Search Books</button>
+            <select name="download" class="eb-select" aria-label="Filter by download permission">
+                <option value="">All Access</option>
+                <option value="allowed" {% if download_filter == 'allowed' %}selected{% endif %}>Downloadable</option>
+                <option value="restricted" {% if download_filter == 'restricted' %}selected{% endif %}>Read Online Only</option>
+            </select>
 
-            {% if search or selected_category %}
-                <a href="{{ url_for('ebook_library') }}" class="ebook-clear-filter">Clear</a>
-            {% endif %}
+            <select name="sort" class="eb-select" aria-label="Sort digital books">
+                <option value="featured" {% if sort_by == 'featured' %}selected{% endif %}>Sort: Featured</option>
+                <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Sort: Newest</option>
+                <option value="title" {% if sort_by == 'title' %}selected{% endif %}>Sort: Title A-Z</option>
+                <option value="most_read" {% if sort_by == 'most_read' %}selected{% endif %}>Sort: Most Read</option>
+            </select>
 
+            <label class="eb-checkbox-pill">
+                <input type="checkbox" name="featured" value="1" {% if featured_only %}checked{% endif %}>
+                <span>Featured Only</span>
+            </label>
+
+            <div class="eb-header-aside" style="gap: 8px;">
+                <button type="submit" class="eb-btn-primary">Apply</button>
+                {% if has_active_filters %}
+                    <a href="{{ url_for('ebook_library') }}" class="eb-btn-secondary">Reset</a>
+                {% endif %}
+            </div>
         </form>
+
+        {% if has_active_filters %}
+            <div class="eb-filter-status" aria-live="polite">
+                <span>
+                    Active filters:
+                    {% if search %}<strong>Search:</strong> &ldquo;{{ search }}&rdquo; &bull; {% endif %}
+                    {% if selected_category %}<strong>Category:</strong> {{ selected_category }} &bull; {% endif %}
+                    {% if download_filter %}<strong>Access:</strong> {{ 'Downloadable' if download_filter == 'allowed' else 'Read Online Only' }} &bull; {% endif %}
+                    {% if featured_only %}<strong>Featured Only</strong> &bull; {% endif %}
+                    {% if sort_by and sort_by != 'featured' %}<strong>Sort:</strong> {{ sort_by|replace('_', ' ')|title }}{% endif %}
+                </span>
+                <span><strong>{{ ebooks|length }}</strong> title{{ '' if ebooks|length == 1 else 's' }} shown</span>
+            </div>
+        {% endif %}
     </section>
 
-    <section class="ebook-catalogue-section">
-
-        <div class="ebook-section-heading">
+    <section aria-labelledby="availableBooksHeading">
+        <div class="eb-section-bar">
             <div>
-                <span class="ebook-section-label">EXPLORE COLLECTION</span>
-                <h3>Available E-Books</h3>
-                <p>Browse the digital books approved by your library.</p>
+                <span class="eb-eyebrow">DIGITAL CATALOGUE</span>
+                <h3 id="availableBooksHeading" class="eb-section-heading">Available E-Books</h3>
+                <p class="eb-meta-text">Published and Admin-approved digital editions ready for reading.</p>
             </div>
-            <span class="ebook-result-count">{{ ebooks|length }} result(s)</span>
+            <span class="eb-badge eb-badge--neutral">{{ ebooks|length }} result{{ '' if ebooks|length == 1 else 's' }}</span>
         </div>
 
         {% if ebooks %}
-
-            <div class="ebook-catalogue-grid">
-
+            <div class="eb-gallery-grid">
                 {% for book in ebooks %}
+                    {% set detail_url = url_for('ebook_detail', ebook_id=book.ebook_id, search=detail_query.search or None, category=detail_query.category or None, download=detail_query.download or None, featured=detail_query.featured or None, sort=detail_query.sort or None) %}
+                    <article class="eb-card eb-card--interactive">
+                        <a href="{{ detail_url }}" aria-label="View details for {{ book.title }}">
+                            <div class="eb-cover-mat">
+                                <img src="{{ cover_url_for(book.cover_image) }}"
+                                     alt="Cover of {{ book.title }}"
+                                     loading="lazy"
+                                     onerror="this.onerror=null;this.src='{{ default_cover_url }}';">
+                            </div>
+                        </a>
 
-                    <article class="ebook-book-card">
-
-                        <div class="ebook-book-cover">
-                            <span class="ebook-cover-icon">📖</span>
-                            <span class="ebook-cover-category">{{ book.category }}</span>
+                        <div class="eb-cover-meta-bar">
+                            <span class="eb-badge eb-badge--neutral">{{ book.category }}</span>
+                            {% if book.is_featured %}
+                                <span class="eb-badge eb-badge--featured">Featured</span>
+                            {% endif %}
+                            <span class="eb-badge {{ 'eb-badge--allowed' if book.download_allowed else 'eb-badge--restricted' }}">
+                                {% if book.download_allowed %}Downloadable{% else %}Read Online Only{% endif %}
+                            </span>
                         </div>
 
-                        <div class="ebook-book-information">
-
-                            <h4>{{ book.title }}</h4>
-                            <p class="ebook-book-author">By {{ book.author }}</p>
+                        <div class="eb-card-body">
+                            <h4 class="eb-book-title"><a href="{{ detail_url }}">{{ book.title }}</a></h4>
+                            <p class="eb-author">By {{ book.author }}</p>
 
                             {% if book.genre %}
-                                <div class="ebook-book-tags">
-                                    {% for tag in book.genre.split(',') %}
-                                        <span>{{ tag.strip() }}</span>
+                                <div class="eb-tag-list">
+                                    {% for tag in book.genre.split(',')[:3] %}
+                                        {% if tag.strip() %}
+                                            <span class="eb-tag-chip">{{ tag.strip() }}</span>
+                                        {% endif %}
                                     {% endfor %}
                                 </div>
                             {% endif %}
 
-                            {% if book.description %}
-                                <p class="ebook-book-description">{{ book.description }}</p>
-                            {% else %}
-                                <p class="ebook-book-description">
-                                    Discover this title in the Smart Library digital collection.
-                                </p>
+                            <p class="eb-clamp-2">
+                                {% if book.description %}
+                                    {{ book.description }}
+                                {% else %}
+                                    Available for authenticated digital reading in the Smart Library collection.
+                                {% endif %}
+                            </p>
+
+                            {% if book.reading_progress %}
+                                <span class="eb-badge eb-badge--published">
+                                    Resume at Page {{ book.reading_progress.current_page }} ({{ book.reading_progress.completion_percentage|round(0)|int }}%)
+                                </span>
                             {% endif %}
 
-                            <div class="ebook-book-meta">
-                                {% if book.publisher %}
-                                    <span>Publisher: {{ book.publisher }}</span>
+                            <div class="eb-card-meta-row eb-meta-text">
+                                <span>{{ book.language or 'English' }}{% if book.publication_year %} &bull; {{ book.publication_year }}{% endif %}</span>
+                                {% if book.page_count and book.page_count > 0 %}
+                                    <span>{{ book.page_count }} pages</span>
                                 {% endif %}
-
-                                {% if book.publication_year %}
-                                    <span>Year: {{ book.publication_year }}</span>
-                                {% endif %}
-
-                                <span>Language: {{ book.language or 'English' }}</span>
                             </div>
+                        </div>
 
-                            <div class="ebook-book-actions">
+                        <div class="eb-card-footer">
+                            <a href="{{ url_for('read_ebook', ebook_id=book.ebook_id) }}" class="eb-btn-primary">
+                                {% if book.reading_progress %}Resume{% else %}Read Online{% endif %}
+                            </a>
 
-                                <a href="{{ url_for('read_ebook', ebook_id=book.ebook_id) }}"
-                                   class="ebook-read-button">
-                                    Read Online
+                            <a href="{{ detail_url }}" class="eb-btn-secondary">Details</a>
+
+                            <form method="POST"
+                                  action="{{ url_for('toggle_ebook_shelf', ebook_id=book.ebook_id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="next_view" value="library">
+                                {% if search %}<input type="hidden" name="search" value="{{ search }}">{% endif %}
+                                {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+                                {% if download_filter %}<input type="hidden" name="download" value="{{ download_filter }}">{% endif %}
+                                {% if featured_only %}<input type="hidden" name="featured" value="1">{% endif %}
+                                {% if sort_by and sort_by != 'featured' %}<input type="hidden" name="sort" value="{{ sort_by }}">{% endif %}
+                                <button type="submit"
+                                        class="eb-btn-editorial {{ 'is-active' if book.is_saved else '' }}"
+                                        aria-pressed="{{ 'true' if book.is_saved else 'false' }}">
+                                    {% if book.is_saved %}Saved{% else %}Save{% endif %}
+                                </button>
+                            </form>
+
+                            {% if book.download_allowed %}
+                                <a href="{{ url_for('download_ebook', ebook_id=book.ebook_id) }}" class="eb-btn-secondary">
+                                    Download
                                 </a>
-
-                                {% if book.download_allowed %}
-                                    <a href="{{ url_for('download_ebook', ebook_id=book.ebook_id) }}"
-                                       class="ebook-download-button">
-                                        Download
-                                    </a>
-                                {% else %}
-                                    <span class="ebook-download-disabled">
-                                        Download Restricted
-                                    </span>
-                                {% endif %}
-
-                            </div>
-
+                            {% endif %}
                         </div>
                     </article>
-
                 {% endfor %}
-
             </div>
-
         {% else %}
-
-            <div class="ebook-catalogue-empty">
-                <div>📚</div>
+            <div class="eb-empty-state">
+                <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" style="margin-bottom: 10px; color: var(--eb-forest);">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                </svg>
                 <h3>No E-Books Found</h3>
-
-                {% if search or selected_category %}
-                    <p>No approved digital books match your current search. Try another title, author or category.</p>
-                    <a href="{{ url_for('ebook_library') }}">View All E-Books</a>
+                {% if has_active_filters %}
+                    <p>No published E-Books match your current search or filters. Try adjusting or resetting them.</p>
+                    <a href="{{ url_for('ebook_library') }}" class="eb-btn-secondary">View All E-Books</a>
                 {% else %}
-                    <p>The digital collection is waiting for its first approved book submission.</p>
+                    <p>The digital collection is waiting for its first approved and published E-Book.</p>
                 {% endif %}
             </div>
-
         {% endif %}
-
     </section>
 
-    <div class="ebook-library-note">
-        <strong>Digital Library Notice</strong>
-        <p>
-            Only approved digital books are displayed here.
-            Download availability depends on permissions set by the library administrator.
-        </p>
+    <hr class="eb-divider">
+
+    <div class="eb-callout">
+        <strong>Digital Library Policy:</strong> Only Admin-approved and published digital books appear here. Download access depends on the permission configured for each title.
     </div>
 
 </div>

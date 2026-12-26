@@ -9,6 +9,15 @@
 
     <link rel="stylesheet"
           href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        .container { max-width: 600px; margin: 60px auto; padding: 30px; background: white; border-radius: 12px; box-shadow: 0 3px 12px rgba(0,0,0,0.08); }
+        label { display: block; margin-top: 18px; margin-bottom: 6px; font-weight: bold; }
+        input { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+        button { width: 100%; margin-top: 22px; padding: 14px; background: #263b60; color: white; border: none; border-radius: 7px; cursor: pointer; font-size: 16px; }
+        .message { padding: 12px; margin-top: 15px; border-radius: 6px; white-space: pre-line; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+    </style>
 </head>
 
 <body>
@@ -22,12 +31,13 @@
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
                 {% for category, message in messages %}
-                    <p class="{{ category }}">{{ message }}</p>
+                    <p class="message {{ category }}">{{ message }}</p>
                 {% endfor %}
             {% endif %}
         {% endwith %}
 
         <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
             <label for="transaction_id">Transaction ID</label>
 

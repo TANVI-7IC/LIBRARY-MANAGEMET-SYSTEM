@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -27,7 +27,24 @@
             letter-spacing: 2px;
         }
         h1 { color: #263b60; margin-bottom: 8px; }
-        .book-id { color: #64748b; margin-bottom: 28px; }
+        .book-hero {
+            display: flex;
+            gap: 26px;
+            align-items: flex-start;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+        .book-cover-large {
+            width: 155px;
+            height: 225px;
+            object-fit: cover;
+            border-radius: 12px;
+            border: 1px solid #dbe3ee;
+            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+            flex-shrink: 0;
+        }
+        .book-meta-head { flex: 1; min-width: 220px; }
+        .book-id { color: #64748b; margin-bottom: 14px; }
         .details {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -61,6 +78,9 @@
             background: #263b60;
         }
         .actions a.qr { background: #159b91; }
+        .message { padding: 12px 15px; border-radius: 8px; margin-bottom: 16px; font-weight: 600; }
+        .success { background: #e2f5e8; color: #17652e; }
+        .error { background: #fde8e8; color: #a32121; }
         @media(max-width: 520px) {
             .details { grid-template-columns: 1fr; }
             .book-card { padding: 23px; }
@@ -69,9 +89,26 @@
 </head>
 <body>
     <main class="book-card">
-        <p class="eyebrow">SMART LIBRARY · BOOK INFORMATION</p>
-        <h1>{{ book['title'] }}</h1>
-        <p class="book-id">Book ID: {{ book['book_id'] }}</p>
+        <div class="book-hero">
+            <img class="book-cover-large"
+                 src="{{ cover_url_for(book['cover_image']) }}"
+                 alt="{{ book['title'] }} cover"
+                 onerror="this.onerror=null;this.src='{{ default_cover_url }}';">
+            <div class="book-meta-head">
+                <p class="eyebrow">SMART LIBRARY · BOOK INFORMATION</p>
+                <h1>{{ book['title'] }}</h1>
+                <p class="book-id">Book ID: {{ book['book_id'] }}</p>
+                {% if book['description'] %}
+                <p style="color:#475569;font-size:14px;line-height:1.6;margin:0;">{{ book['description'] }}</p>
+                {% endif %}
+            </div>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="message {{ category }}">{{ message }}</div>
+            {% endfor %}
+        {% endwith %}
 
         <div class="details">
             <div class="detail">
@@ -102,6 +139,14 @@
                 <small>ISBN</small>
                 <strong>{{ book['isbn'] or 'Not specified' }}</strong>
             </div>
+            <div class="detail">
+                <small>Language</small>
+                <strong>{{ book['language'] or 'English' }}</strong>
+            </div>
+            <div class="detail">
+                <small>Shelf Location</small>
+                <strong>{{ book['shelf_location'] or 'Not specified' }}</strong>
+            </div>
         </div>
 
         <div class="actions">
@@ -109,6 +154,15 @@
             <a class="qr" href="{{ url_for('download_book_qr', book_id=book['book_id']) }}">
                 Download QR Code
             </a>
+            {% if role == 'Member' and book['available_copies'] == 0 %}
+            <form method="POST" action="{{ url_for('reserve_book_route') }}" style="display:inline;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="book_id" value="{{ book['book_id'] }}">
+                <button type="submit" style="padding:12px 19px;border:none;border-radius:8px;background:#18794e;color:white;cursor:pointer;">
+                    Reserve Book
+                </button>
+            </form>
+            {% endif %}
         </div>
     </main>
 </body>
